@@ -29,7 +29,7 @@ Make sure you have the following installed:
 
 ### 🪄 Step 1: Clone the Repository
 ```bash
-git clone <repository-url>
+git clone https://github.com/Shiva9361/soft-engg-project-sep-2025-se-SEP-17.git
 cd frontend
 ```
 ---
