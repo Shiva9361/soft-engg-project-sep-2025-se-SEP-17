@@ -18,37 +18,6 @@ It provides real-time dashboards with AI-driven insights and interactive visuali
 
 ---
 
-## 🧩 Project Structure
-frontend/
-│
-├── public/
-│ └── index.html
-│
-├── src/
-│ ├── components/
-│ │ ├── HeaderComponent.vue
-│ │ └── SidebarComponent.vue
-│ │
-│ ├── router/
-│ │ └── index.js
-│ │
-│ ├── views/
-│ │ ├── admin/
-│ │ ├── customer/
-│ │ └── employee/
-│ │ └── EmployeeDashboard.vue
-│ │
-│ ├── App.vue
-│ └── main.js
-│
-├── package.json
-├── babel.config.js
-├── vue.config.js
-└── README.md
-
-
----
-
 ## ⚙️ Installation and Setup
 
 ### 🧠 Prerequisites
