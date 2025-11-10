@@ -22,6 +22,11 @@ from .services.loan_service import LoanService, LoanEligibilityService, RiskScor
 from .repository.branch_repository import BranchRepository
 from .services.branch_service import BranchService, CrowdPredictionService
 
+
+from .repository.activity_log_repository import ActivityLogRepository
+from .repository.metrics_repository import MetricsRepository
+from .services.admin_service import AdminService
+
 # --- Dependency Resolvers ---
 
 def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
@@ -98,3 +103,26 @@ def get_branch_service(
     crowd_prediction_service: CrowdPredictionService = Depends(get_crowd_prediction_service)
 ) -> BranchService:
     return BranchService(branch_repo, crowd_prediction_service)
+
+
+
+# --- Admin & Analytics ---
+
+def get_activity_log_repository() -> ActivityLogRepository:
+    """Provides an ActivityLogRepository instance with dummy data."""
+    return ActivityLogRepository()
+
+def get_metrics_repository() -> MetricsRepository:
+    """Provides a MetricsRepository instance with dummy data."""
+    return MetricsRepository()
+
+def get_admin_service(
+    user_service: UserService = Depends(get_user_service),
+    activity_log_repository: ActivityLogRepository = Depends(get_activity_log_repository),
+    metrics_repository: MetricsRepository = Depends(get_metrics_repository)
+) -> AdminService:
+    """Provides an AdminService instance."""
+    return AdminService(user_service, activity_log_repository, metrics_repository)
+
+
+
