@@ -1,0 +1,42 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from .database import Base, engine, db_warmup
+from .config import settings
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print(f"Starting up {settings.PROJECT_NAME}...")
+    
+    # Run the database warmup
+    await db_warmup()
+    
+    yield
+    
+    print(f"Shutting down {settings.PROJECT_NAME}...")
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    version="1.0.0",
+    lifespan=lifespan, 
+    docs_url="/docs" 
+)
+
+@app.get("/")
+async def root():
+    return {"message": "FastAPI Banking Project is Running"}
+
+from .endpoints import users, accounts, transactions, loans, branchs
+
+
+app.include_router(users.router)
+app.include_router(accounts.router)
+app.include_router(transactions.router)
+app.include_router(loans.router)
+app.include_router(branchs.router)
+
+# uvicorn app.main:app --reload
+# password for all - TestPass@123!
+
+# alembic revision --autogenerate -m "Add new model"
+# alembic upgrade head
