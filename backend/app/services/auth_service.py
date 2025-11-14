@@ -37,7 +37,7 @@ class AuthenticationService:
             data={"user_id": user.userId}
         )
 
-        return AuthToken(access_token=access_token, refresh_token=refresh_token)
+        return AuthToken(access_token=access_token, refresh_token=refresh_token, user_name=user.username, user_role=user.role)
 
     # logout(token: String): void -> (Implementation skipped: JWTs are stateless, logout is client-side or needs DB for token blacklisting.)
 

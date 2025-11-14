@@ -8,6 +8,9 @@ class AuthToken(BaseModel):
     access_token: str = Field(..., description="The short-lived access token.")
     token_type: str = "bearer"
     refresh_token: str = Field(..., description="The long-lived token for renewal.")
+    user_name: Optional[str] = None,
+    user_role: Optional[UserRole] = None
+
 
 # --- Base Schemas ---
 class UserBase(BaseModel):

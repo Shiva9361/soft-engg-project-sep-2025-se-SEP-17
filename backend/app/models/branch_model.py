@@ -1,6 +1,6 @@
 from sqlalchemy import Column, Integer, String, Enum as SQLEnum, Float, DateTime, Text, ForeignKey, JSON
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Dict, List, Any
 
 from ..database import Base

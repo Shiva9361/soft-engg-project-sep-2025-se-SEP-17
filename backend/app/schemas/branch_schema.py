@@ -35,6 +35,7 @@ class BranchCreate(BranchBase):
 
 class BranchResponse(BranchBase):
     branchId: int
+    branch_distance: Optional[float]=None
     
     # Optional: Attach current crowd data for the locator map
     currentCrowd: Optional[BranchCrowdDataResponse] = None

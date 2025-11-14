@@ -27,6 +27,8 @@ from .repository.activity_log_repository import ActivityLogRepository
 from .repository.metrics_repository import MetricsRepository
 from .services.admin_service import AdminService
 
+from .services.dashboard_service import DashboardService
+
 # --- Dependency Resolvers ---
 
 def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
@@ -108,21 +110,41 @@ def get_branch_service(
 
 # --- Admin & Analytics ---
 
-def get_activity_log_repository() -> ActivityLogRepository:
-    """Provides an ActivityLogRepository instance with dummy data."""
-    return ActivityLogRepository()
+def get_activity_log_repository(db: AsyncSession = Depends(get_db)) -> ActivityLogRepository:
+    """Provides an ActivityLogRepository instance with an active DB session."""
+    # PASS THE DB SESSION
+    return ActivityLogRepository(db)
 
 def get_metrics_repository() -> MetricsRepository:
-    """Provides a MetricsRepository instance with dummy data."""
+    """Provides a MetricsRepository instance (MOCK/In-Memory for now)."""
+    # NOTE: Since MetricsRepo is in-memory/mock, it doesn't need 'db' unless you change it later.
     return MetricsRepository()
 
 def get_admin_service(
-    user_service: UserService = Depends(get_user_service),
-    activity_log_repository: ActivityLogRepository = Depends(get_activity_log_repository),
-    metrics_repository: MetricsRepository = Depends(get_metrics_repository)
+    user_repo: UserRepository = Depends(get_user_repo),
+    loan_repo: LoanRepository = Depends(get_loan_repo),
+    transaction_repo: TransactionRepository = Depends(get_transaction_repo),
+    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository), # Must be passed
+    metrics_repo: MetricsRepository = Depends(get_metrics_repository) # Must be passed
 ) -> AdminService:
-    """Provides an AdminService instance."""
-    return AdminService(user_service, activity_log_repository, metrics_repository)
+    """Provides an AdminService instance with all required repos."""
+    # Ensure all 5 required arguments are passed here:
+    return AdminService(
+        user_repo=user_repo,
+        loan_repo=loan_repo,
+        transaction_repo=transaction_repo,
+        activity_log_repo=activity_log_repo,
+        metrics_repo=metrics_repo # Passing the dependency here
+    )
+
+def get_dashboard_service(
+    account_repo: AccountRepository = Depends(get_account_repo),
+    transaction_repo: TransactionRepository = Depends(get_transaction_repo),
+    loan_repo: LoanRepository = Depends(get_loan_repo),
+    user_repo: UserRepository = Depends(get_user_repo)
+) -> DashboardService:
+    """Provides a DashboardService instance by injecting all required repositories."""
+    return DashboardService(account_repo, transaction_repo, loan_repo,user_repo)
 
 
 

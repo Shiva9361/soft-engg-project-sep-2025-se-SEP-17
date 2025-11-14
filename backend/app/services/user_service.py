@@ -42,6 +42,10 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return user
     
+    async def get_all_users(self) -> List[User]:
+        """Retrieves all users via the repository."""
+        return await self.user_repo.get_all_users()
+    
     # updateUser(userId: String, data: Map): void
     async def updateUser(self, user_id: int, data: UserUpdate) -> User:
         user = await self.getUserId(user_id) # Uses getUserId to check existence

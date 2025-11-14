@@ -1,7 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 from pydantic import BaseModel, Field
 from ..enums.admin_enum import AlertSeverity
+from sqlalchemy import Column, Integer, String, DateTime, Text, JSON, ForeignKey
+from sqlalchemy.orm import Mapped, mapped_column
+from ..database import Base
+
+def naive_utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 # --- DashboardMetrics Model ---
 class DashboardMetrics(BaseModel):
@@ -10,7 +16,6 @@ class DashboardMetrics(BaseModel):
     timestamp: datetime = Field(..., description="When the metrics were recorded")
     activeUsers: int = Field(..., description="Number of active users")
     totalTransactions: int = Field(..., description="Total number of transactions")
-    fraudAlertsCount: int = Field(..., description="Count of fraud alerts")
     loanApplicationsCount: int = Field(..., description="Count of loan applications")
     systemHealth: str = Field(..., description="Overall system health status")
 
@@ -18,19 +23,20 @@ class DashboardMetrics(BaseModel):
         from_attributes = True
 
 # --- ActivityLog Model ---
-class ActivityLog(BaseModel):
-    """Records user and system activities."""
-    logId: str = Field(..., description="Unique identifier for the log entry")
-    userId: str = Field(..., description="ID of the user performing the action")
-    action: str = Field(..., description="Description of the action performed, e.g., 'login', 'transfer'")
-    resourceType: str = Field(..., description="Type of resource affected, e.g., 'account', 'loan'")
-    resourceId: str = Field(..., description="ID of the resource affected")
-    timestamp: datetime = Field(..., description="When the activity occurred")
-    ipAddress: str = Field(..., description="IP address from which the action originated")
-    metadata: Dict[str, Any] = Field(default_factory=dict, description="Additional unstructured data related to the activity")
-
-    class Config:
-        from_attributes = True
+class ActivityLog(Base):
+    __tablename__ = "activity_logs"
+    
+    # Use Integer for primary key and Foreign key for userId
+    logId: Mapped[int] = mapped_column("id", primary_key=True)
+    userId: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True) 
+    
+    action: Mapped[str] = mapped_column(String) 
+    resourceType: Mapped[str] = mapped_column(String) 
+    resourceId: Mapped[Optional[str]] = mapped_column(String, nullable=True) 
+    
+    timestamp: Mapped[datetime] = mapped_column(DateTime, default=naive_utcnow, index=True)
+    ipAddress: Mapped[Optional[str]] = mapped_column(String, nullable=True)
+    metaData: Mapped[Dict[str, Any]] = mapped_column(JSON, default={})
 
 # --- FraudAlert Model ---
 class FraudAlert(BaseModel):

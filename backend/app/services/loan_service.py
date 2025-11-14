@@ -82,7 +82,8 @@ class LoanService:
     # processLoanApplication(applicationId): void (Admin/Employee feature)
     async def processLoanApplication(self, application_id: int) -> LoanApplication:
         loan = await self.loan_repo.findById(application_id)
-        if not loan or loan.status != LoanStatus.SUBMITTED:
+        print("----------------------------------", loan.status)
+        if (not loan) or (loan.status not in [LoanStatus.SUBMITTED, LoanStatus.UNDER_REVIEW]):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Application not found or already processed.")
             
         # 1. Calculate Risk Score

@@ -1,4 +1,5 @@
-from typing import List
+from typing import List, Optional
+from datetime import datetime
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc
@@ -20,12 +21,24 @@ class TransactionRepository:
         return transaction
 
     # findByUserId(userId: String, dateRange: DateRange): List<Transaction>
-    async def findByUserId(self, user_id: int, limit: int = 100) -> List[Transaction]:
+    async def findByUserId(self, user_id: int, limit: int = 100,start_date: Optional[datetime] = None) -> List[Transaction]:
         """Fetches transactions initiated by the user, ordered by time."""
+        query = select(Transaction).filter(Transaction.userId == user_id)
+        
+        # Apply the date filter if start_date is provided
+        if start_date:
+            query = query.filter(Transaction.timestamp >= start_date)
+            
         result = await self.db.execute(
-            select(Transaction)
-            .filter(Transaction.userId == user_id)
+            query
             .order_by(desc(Transaction.timestamp))
             .limit(limit)
+        )
+        return result.scalars().all()
+    
+    async def get_all_transactions(self) -> List[Transaction]:
+        """Fetches all user records from the database."""
+        result = await self.db.execute(
+            select(Transaction)
         )
         return result.scalars().all()

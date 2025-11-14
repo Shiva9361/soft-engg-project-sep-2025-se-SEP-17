@@ -13,19 +13,19 @@ class TransactionBase(BaseModel):
 
 # --- Creation Schema: Transfer Funds (Source to Target) ---
 class TransactionCreate(TransactionBase):
-    sourceAccountId: int = Field(..., description="The account funds will be debited from.")
-    targetAccountId: int = Field(..., description="The account funds will be credited to.")
+    sourceAccountId: Optional[int] = Field(None, description="The account funds will be debited from.")
+    targetAccountId: Optional[int] = Field(None, description="The account funds will be credited to.")
 
 # --- Creation Schema: Deposit/Withdrawal (Single Account) ---
 class AccountAdjustment(TransactionBase):
-    sourceAccountId: int = Field(..., description="The account being affected (credited/debited).")
+    sourceAccountId: Optional[int] = Field(None, description="The account being affected (credited/debited).")
     type: TransactionType = Field(..., description="Must be CREDIT or DEBIT.")
 
 # --- Response Schema ---
 class TransactionResponse(TransactionBase):
     transactionId: int
     userId: int
-    sourceAccountId: int
+    sourceAccountId: Optional[int] = Field(None)
     targetAccountId: Optional[int] = None
     type: TransactionType
     timestamp: datetime

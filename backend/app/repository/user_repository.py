@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from ..models import user_model # Relative import changed
@@ -16,6 +16,13 @@ class UserRepository:
             select(user_model.User).filter(user_model.User.userId == user_id)
         )
         return result.scalar_one_or_none()
+    
+    async def get_all_users(self) -> List[user_model.User]:
+        """Fetches all user records from the database."""
+        result = await self.db.execute(
+            select(user_model.User)
+        )
+        return result.scalars().all()
     
     # findByEmail(email: String): User
     async def findByEmail(self, email: str) -> Optional[user_model.User]:

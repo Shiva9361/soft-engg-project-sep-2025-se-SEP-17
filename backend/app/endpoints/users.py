@@ -7,6 +7,7 @@ from app.schemas.user_schema import AuthToken, UserResponse, UserCreate, UserUpd
 from ..dependencies import get_user_service, get_auth_service
 from ..services.user_service import UserService
 from ..services.auth_service import AuthenticationService
+from ..enums.user_enum import UserRole
 
 router = APIRouter(tags=["User Management"])
 
@@ -51,6 +52,28 @@ async def get_current_user(
     user = await user_service.getUserId(user_id)
     return user
 
+
+async def get_current_admin(
+    token_credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), 
+    user_service: UserService = Depends(get_user_service)
+) -> User:
+    token = token_credentials.credentials 
+
+    payload = token_manager.validateToken(token)
+    
+    if not payload or payload.get("sub") != "access":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    user_id = payload.get("user_id")
+    if user_id is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token missing user ID")
+    
+    user = await user_service.getUserId(user_id)
+    if user.role == UserRole.ADMIN:
+        return user
 # --- User Management Endpoints (Maps to UserService methods) ---
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)

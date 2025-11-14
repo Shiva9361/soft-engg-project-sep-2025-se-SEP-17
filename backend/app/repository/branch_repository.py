@@ -6,6 +6,29 @@ from datetime import datetime, date, timedelta
 
 from ..models.branch_model import Branch, BranchCrowdData
 from ..enums.branch_enum import CrowdLevel
+import math
+
+# --- Haversine Distance Utility ---
+def haversine(lat1, lon1, lat2, lon2):
+    """
+    Calculate the great-circle distance between two points on the earth
+    (specified in decimal degrees).
+    """
+    R = 6371.0 # Earth radius in kilometers
+
+    lat1_rad = math.radians(lat1)
+    lon1_rad = math.radians(lon1)
+    lat2_rad = math.radians(lat2)
+    lon2_rad = math.radians(lon2)
+
+    dlon = lon2_rad - lon1_rad
+    dlat = lat2_rad - lat1_rad
+
+    a = math.sin(dlat / 2)**2 + math.cos(lat1_rad) * math.cos(lat2_rad) * math.sin(dlon / 2)**2
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+    distance = R * c
+    return distance
 
 class BranchRepository:
     """I: BranchRepository and I: CrowdDataRepository persistence."""
@@ -36,13 +59,29 @@ class BranchRepository:
     
     # findNearby(lat, lon, radius): List<Branch> (Simplified for development)
     async def findNearby(self, lat: float, lon: float, radius: float) -> List[Branch]:
-        """
-        MOCK: Finds all branches within a large radius (simplifies distance calculation
-        which is typically handled by PostGIS/database functions).
-        """
-        # We simply fetch all for now, you would replace this with a haversine formula
-        # or PostGIS integration in production.
-        return await self.findAll() 
+        result = await self.db.execute(select(Branch))
+        all_branches = result.scalars().all()
+        
+        nearby_branches = []
+        
+        # 2. Filter branches in Python using the Haversine formula
+        for branch in all_branches:
+            distance = haversine(
+                lat1=lat,
+                lon1=lon,
+                lat2=branch.latitude,
+                lon2=branch.longitude
+            )
+            
+            # Use the requested radius for filtering
+            if distance <= radius:
+                # Add a temporary attribute for debugging/sorting if needed
+                # branch.distance = distance 
+                nearby_branches.append(branch)
+
+            branch.branch_distance = round(distance,2)
+                
+        return nearby_branches
 
     # --- CrowdData Persistence (I: CrowdDataRepository) ---
 

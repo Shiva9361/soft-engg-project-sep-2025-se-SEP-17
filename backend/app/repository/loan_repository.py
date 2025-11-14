@@ -20,6 +20,13 @@ class LoanRepository:
         await self.db.commit()
         await self.db.refresh(loan)
         return loan
+    
+    async def get_all_loans(self) -> List[LoanApplication]:
+        """Fetches all user records from the database."""
+        result = await self.db.execute(
+            select(LoanApplication)
+        )
+        return result.scalars().all()
 
     # findById(id): LoanApplication
     async def findById(self, application_id: int) -> Optional[LoanApplication]:
