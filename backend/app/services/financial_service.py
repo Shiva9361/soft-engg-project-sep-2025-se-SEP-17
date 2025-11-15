@@ -7,6 +7,10 @@ import random
 import os
 import json
 from groq import Groq
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import JsonOutputParser
+from langchain_core.pydantic_v1 import BaseModel, Field
 
 from ..repository.financial_repository import TransactionRepository, FinancialTipRepository
 from ..schemas.financial_schema import (
@@ -16,6 +20,13 @@ from ..schemas.financial_schema import (
     InvestmentRecommendationsResponse,
 )
 from ..enums.financial_enum import TransactionType
+
+
+class SpendingAnalysisPydantic(BaseModel):
+    totalSpent: Decimal = Field(description="Total amount spent")
+    categoryBreakdown: Dict[str, Decimal] = Field(description="Breakdown of spending by category")
+    trends: List[str] = Field(description="Spending trends")
+    anomalies: List[str] = Field(description="Spending anomalies")
 
 
 class FinancialAdvisoryService:
@@ -31,6 +42,7 @@ class FinancialAdvisoryService:
         self.transactionRepository = transactionRepository
         self.tipRepository = tipRepository
         self.aiService = Groq(api_key=os.environ.get("GROQ_API_KEY"))
+        self.langchain_chat = ChatGroq(temperature=0, groq_api_key=os.environ.get("GROQ_API_KEY"), model_name="mixtral-8x7b-32768")
 
     async def generatePersonalizedTips(self, userId: int) -> PersonalizedTipsResponse:
         prompt = f"Generate 5 personalized financial tips for a user with ID {userId}. Focus on general financial well-being, saving, and smart spending. Provide each tip as a separate point."
@@ -71,57 +83,31 @@ class FinancialAdvisoryService:
             [f"- {tx.timestamp.date()}: ₹{tx.amount} in {tx.category} ({tx.type})" for tx in transactions]
         )
 
-        prompt = f"""
-        Analyze the following transactions for user {userId} from {start.date()} to {end.date()}:
-        {transaction_list}
+        parser = JsonOutputParser(pydantic_object=SpendingAnalysisPydantic)
 
-        Provide the analysis in the following JSON format:
-        {{
-            "totalSpent": "...",
-            "categoryBreakdown": {{
-                "Category1": "Amount1",
-                "Category2": "Amount2"
-            }},
-            "trends": [
-                "Trend 1",
-                "Trend 2"
-            ],
-            "anomalies": [
-                "Anomaly 1",
-                "Anomaly 2"
-            ]
-        }}
-        """
+        prompt = ChatPromptTemplate.from_messages([
+            ("system", "You are a helpful assistant that analyzes spending patterns and provides insights in JSON format."),
+            ("user", "Analyze the following transactions for user {userId} from {start_date} to {end_date}:\n{transactions}\n\n{format_instructions}"),
+        ])
 
-        chat_completion = await self.aiService.chat.completions.create(
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            model="mixtral-8x7b-32768",
-            temperature=0.5,
-            max_tokens=1024,
-            response_format={"type": "json_object"},
-        )
+        chain = prompt | self.langchain_chat | parser
 
         try:
-            analysis = json.loads(chat_completion.choices[0].message.content)
+            analysis = await chain.ainvoke({
+                "userId": userId,
+                "start_date": start.date(),
+                "end_date": end.date(),
+                "transactions": transaction_list,
+                "format_instructions": parser.get_format_instructions(),
+            })
             
-            # Convert string amounts to Decimal
-            total_spent = Decimal(analysis.get("totalSpent", "0"))
-            category_breakdown = {
-                k: Decimal(v) for k, v in analysis.get("categoryBreakdown", {}).items()
-            }
-
             return SpendingAnalysis(
-                totalSpent=total_spent,
-                categoryBreakdown=category_breakdown,
-                trends=analysis.get("trends", []),
-                anomalies=analysis.get("anomalies", []),
+                totalSpent=analysis['totalSpent'],
+                categoryBreakdown=analysis['categoryBreakdown'],
+                trends=analysis['trends'],
+                anomalies=analysis['anomalies'],
             )
-        except (json.JSONDecodeError, KeyError) as e:
+        except Exception as e:
             # Fallback to the old logic if the AI fails or returns an unexpected format
             return await self.fallback_analyzeSpendingPattern(transactions)
     
