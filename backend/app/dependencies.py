@@ -5,6 +5,7 @@ from app.repository.user_repository import UserRepository
 from app.services.user_service import UserService
 from app.services.auth_service import AuthenticationService
 from app.security import token_manager
+from app.config import settings
 
 
 from .repository.account_repository import AccountRepository
@@ -104,7 +105,7 @@ def get_branch_service(
     branch_repo: BranchRepository = Depends(get_branch_repo),
     crowd_prediction_service: CrowdPredictionService = Depends(get_crowd_prediction_service)
 ) -> BranchService:
-    return BranchService(branch_repo, crowd_prediction_service)
+    return BranchService(branch_repo, crowd_prediction_service, settings)
 
 
 
