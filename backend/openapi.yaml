@@ -1,0 +1,1686 @@
+openapi: 3.0.0
+info:
+  title: Banking Application API
+  description: API for a modern banking application, providing services for accounts, transactions, loans, and more.
+  version: 1.0.0
+
+paths:
+  /accounts/:
+    post:
+      tags:
+        - Accounts
+      summary: Create a new bank account
+      description: |
+        Allows an authenticated user to create a new bank account.
+        - **Admins, Employees, and Branch Officers** can create accounts for any user.
+        - **Customers** can only create accounts for themselves.
+      operationId: create_account
+      requestBody:
+        description: Account creation details
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreate'
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '403':
+          description: Not authorized to create account for this user
+        '422':
+          description: Validation Error
+
+  /accounts/me:
+    get:
+      tags:
+        - Accounts
+      summary: Get all accounts for the current user
+      description: Retrieves a list of all bank accounts owned by the currently authenticated user.
+      operationId: read_my_accounts
+      responses:
+        '200':
+          description: A list of the user's accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountResponse'
+
+  /accounts/{account_id}:
+    get:
+      tags:
+        - Accounts
+      summary: Get a single account by ID
+      description: Retrieves the details of a single bank account by its ID, verifying that the requester is the owner.
+      operationId: read_single_account
+      parameters:
+        - name: account_id
+          in: path
+          required: true
+          description: The ID of the account to retrieve
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The requested account details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResponse'
+        '404':
+          description: Account not found or not owned by user
+
+  /admin/dashboard/metrics:
+    get:
+      tags:
+        - Admin & Analytics
+      summary: Get dashboard metrics
+      description: Retrieves key performance indicators and metrics for the admin dashboard.
+      operationId: get_dashboard_metrics
+      parameters:
+        - name: startDate
+          in: query
+          description: Start date for the metrics range.
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: End date for the metrics range.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Dashboard metrics retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardMetricsResponse'
+
+  /admin/users/{user_id}/activity:
+    get:
+      tags:
+        - Admin & Analytics
+      summary: Get user activity logs
+      description: Retrieves activity logs for a specific user, optionally filtered by a date range.
+      operationId: get_user_activity
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          description: The ID of the user to retrieve activity for.
+          schema:
+            type: string
+        - name: startDate
+          in: query
+          description: Start date for the activity log range.
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          description: End date for the activity log range.
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: A list of user activity logs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ActivityLogResponse'
+
+  /admin/reports/generate:
+    post:
+      tags:
+        - Admin & Analytics
+      summary: Generate a report
+      description: Generates a system report, such as a monthly financial summary or user activity analysis.
+      operationId: generate_report
+      requestBody:
+        description: Report generation request
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '200':
+          description: Report generated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportResponse'
+
+  /branches/nearby:
+    get:
+      tags:
+        - Branch Management & Location
+      summary: Find nearby branches
+      description: Finds branches near the user's location with current crowd data.
+      operationId: get_nearby_branches
+      parameters:
+        - name: latitude
+          in: query
+          required: true
+          description: User's current latitude.
+          schema:
+            type: number
+            format: float
+        - name: longitude
+          in: query
+          required: true
+          description: User's current longitude.
+          schema:
+            type: number
+            format: float
+        - name: radius_km
+          in: query
+          description: Search radius in kilometers.
+          schema:
+            type: number
+            format: float
+            default: 5.0
+      responses:
+        '200':
+          description: A list of nearby branches.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BranchResponse'
+
+  /branches/{branch_id}:
+    get:
+      tags:
+        - Branch Management & Location
+      summary: Get branch details
+      description: Retrieves detailed information and current crowd data for one branch.
+      operationId: get_branch_details
+      parameters:
+        - name: branch_id
+          in: path
+          required: true
+          description: The ID of the branch to retrieve.
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The requested branch details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BranchResponse'
+
+  /branches/{branch_id}/optimal-time:
+    get:
+      tags:
+        - Branch Management & Location
+      summary: Get optimal visit time
+      description: Predicts the time slot with the lowest expected crowd for a given branch and date.
+      operationId: get_optimal_visit_time
+      parameters:
+        - name: branch_id
+          in: path
+          required: true
+          description: The ID of the branch.
+          schema:
+            type: integer
+        - name: visit_date
+          in: query
+          description: The date for which to predict the optimal time.
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The predicted optimal visit time.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  start_time:
+                    type: string
+                    format: time
+                  end_time:
+                    type: string
+                    format: time
+                  predicted_wait_minutes:
+                    type: integer
+
+  /branches/{branch_id}/crowd:
+    post:
+      tags:
+        - Branch Management & Location
+      summary: Update real-time crowd data
+      description: Records a new real-time crowd measurement. Requires Employee or Admin role.
+      operationId: update_branch_crowd_data
+      parameters:
+        - name: branch_id
+          in: path
+          required: true
+          description: The ID of the branch.
+          schema:
+            type: integer
+      requestBody:
+        description: The current crowd level.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrowdLevel'
+      responses:
+        '201':
+          description: Crowd data updated successfully.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /cashflow/historical:
+    get:
+      tags:
+        - Cash Flow Forecasting
+      summary: Get historical cash flow data
+      description: Get historical cash flow data for a branch (dummy data).
+      operationId: get_historical_data
+      parameters:
+        - name: branchId
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: start_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: end_date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: A list of historical cash flow data.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CashFlowData'
+
+  /cashflow/high-demand:
+    get:
+      tags:
+        - Cash Flow Forecasting
+      summary: Identify high-demand days
+      description: Identify high-demand days based on recent inflows (dummy data).
+      operationId: get_high_demand_days
+      parameters:
+        - name: branchId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A list of dates with high demand.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+                  format: date
+
+  /cashflow/recommendations:
+    get:
+      tags:
+        - Cash Flow Forecasting
+      summary: Get operational recommendations
+      description: Get operational recommendations based on recent demand (dummy data).
+      operationId: get_recommendations
+      parameters:
+        - name: branchId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A list of operational recommendations.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /cashflow/forecast:
+    post:
+      tags:
+        - Cash Flow Forecasting
+      summary: Generate cash flow forecast
+      description: Generate a simple heuristic cash flow forecast (dummy data).
+      operationId: generate_forecast
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForecastRequest'
+      responses:
+        '200':
+          description: The generated cash flow forecast.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastResponse'
+
+  /chatbot/session:
+    post:
+      tags:
+        - Chatbot
+      summary: Create a new chat session
+      description: Creates a new chat session for the authenticated user.
+      operationId: create_session
+      responses:
+        '201':
+          description: Chat session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+
+  /chatbot/message:
+    post:
+      tags:
+        - Chatbot
+      summary: Send a message
+      description: Sends a message from the user to the chatbot in a given session.
+      operationId: send_message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: Message sent successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+
+  /chatbot/session/{sessionId}/end:
+    post:
+      tags:
+        - Chatbot
+      summary: End a chat session
+      description: Ends the specified chat session.
+      operationId: end_session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chat session ended successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+
+  /chatbot/session/{sessionId}/history:
+    get:
+      tags:
+        - Chatbot
+      summary: Get chat history
+      description: Retrieves the chat history for a given session.
+      operationId: get_history
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Chat history retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatHistoryResponse'
+
+  /dashboard/customer/overview:
+    get:
+      tags:
+        - Dashboard
+      summary: Get customer dashboard overview
+      description: Fetches all aggregated data required for the Customer Dashboard in one optimized API call.
+      operationId: get_customer_dashboard_overview
+      responses:
+        '200':
+          description: Customer dashboard data retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+
+  /financial-advisory/tips:
+    get:
+      tags:
+        - Financial Advisory
+      summary: Get personalized financial tips
+      description: Get personalized financial tips (dummy data).
+      operationId: get_personalized_tips
+      responses:
+        '200':
+          description: A list of personalized financial tips.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonalizedTipsResponse'
+
+  /financial-advisory/spending-analysis:
+    post:
+      tags:
+        - Financial Advisory
+      summary: Analyze spending pattern
+      description: Analyze spending pattern between two dates (dummy data).
+      operationId: analyze_spending
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpendingAnalysisRequest'
+      responses:
+        '200':
+          description: The spending analysis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpendingAnalysis'
+
+  /financial-advisory/savings:
+    get:
+      tags:
+        - Financial Advisory
+      summary: Get saving suggestions
+      description: Get saving suggestions (dummy data).
+      operationId: get_saving_suggestions
+      responses:
+        '200':
+          description: A list of saving suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavingSuggestionsResponse'
+
+  /financial-advisory/investment-recommendations:
+    get:
+      tags:
+        - Financial Advisory
+      summary: Get investment recommendations
+      description: Get investment recommendations based on risk profile (dummy data).
+      operationId: get_investment_recommendations
+      parameters:
+        - name: riskProfile
+          in: query
+          schema:
+            type: string
+            enum: [conservative, moderate, aggressive]
+            default: moderate
+      responses:
+        '200':
+          description: A list of investment recommendations.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvestmentRecommendationsResponse'
+
+  /loans/:
+    post:
+      tags:
+        - Loan Management
+      summary: Submit a new loan application
+      description: Submits a new loan application after an eligibility check.
+      operationId: submit_loan_application
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanApplicationCreate'
+      responses:
+        '201':
+          description: Loan application submitted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+
+  /loans/eligibility:
+    get:
+      tags:
+        - Loan Management
+      summary: Check loan eligibility
+      description: Checks a user's eligibility for a loan and provides offered terms before submission.
+      operationId: check_loan_eligibility
+      parameters:
+        - name: loan_type
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/LoanType'
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: number
+            format: decimal
+      responses:
+        '200':
+          description: Loan eligibility details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanEligibility'
+
+  /loans/me:
+    get:
+      tags:
+        - Loan Management
+      summary: Get user's loan history
+      description: Retrieves all loan applications for the authenticated user.
+      operationId: get_my_loan_history
+      responses:
+        '200':
+          description: A list of the user's loan applications.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoanApplicationResponse'
+
+  /loans/{application_id}:
+    get:
+      tags:
+        - Loan Management
+      summary: Get single loan status
+      description: Retrieves the status and details of a single loan application.
+      operationId: get_single_loan_status
+      parameters:
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The requested loan application details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+
+  /loans/{application_id}/process:
+    patch:
+      tags:
+        - Loan Management
+      summary: Process a loan application
+      description: Calculates a risk score and updates the status of a loan application (Admin/Employee only).
+      operationId: process_loan_application
+      parameters:
+        - name: application_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The processed loan application details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanApplicationResponse'
+
+  /transactions/transfer:
+    post:
+      tags:
+        - Transactions
+      summary: Transfer funds
+      description: Executes an atomic transfer from a source account to a target account.
+      operationId: transfer_funds
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionCreate'
+      responses:
+        '200':
+          description: Funds transferred successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/adjust:
+    post:
+      tags:
+        - Transactions
+      summary: Adjust account balance
+      description: Handles single account adjustments, such as deposits and withdrawals.
+      operationId: adjust_balance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountAdjustment'
+      responses:
+        '200':
+          description: Account balance adjusted successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionResponse'
+
+  /transactions/me:
+    get:
+      tags:
+        - Transactions
+      summary: Get user's transaction history
+      description: Retrieves recent transactions initiated by the current user.
+      operationId: get_my_transactions
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: A list of the user's recent transactions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TransactionResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - User Management
+      summary: Login
+      description: Authenticate user and issue tokens.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLogin'
+      responses:
+        '200':
+          description: Successfully authenticated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+
+  /auth/refresh:
+    post:
+      tags:
+        - User Management
+      summary: Refresh Token
+      description: Renew access token using refresh token.
+      operationId: refresh_token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        '200':
+          description: Successfully refreshed token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthToken'
+
+  /users:
+    post:
+      tags:
+        - User Management
+      summary: Create New User
+      description: Register a new user.
+      operationId: create_new_user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: User created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+
+  /users/{user_id}:
+    get:
+      tags:
+        - User Management
+      summary: Get User by ID
+      description: Retrieve user details.
+      operationId: get_user_by_id
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The user details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+    patch:
+      tags:
+        - User Management
+      summary: Update User Profile
+      description: Update user details.
+      operationId: update_user_profile
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '200':
+          description: The updated user details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+    delete:
+      tags:
+        - User Management
+      summary: Delete User
+      description: Deletes a user account.
+      operationId: delete_user
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: User deleted successfully.
+
+components:
+  schemas:
+    AccountBase:
+      type: object
+      properties:
+        accountType:
+          $ref: '#/components/schemas/AccountType'
+      required:
+        - accountType
+
+    AccountCreate:
+      allOf:
+        - $ref: '#/components/schemas/AccountBase'
+        - type: object
+          properties:
+            userId:
+              type: integer
+              description: The ID of the user for whom the account is being created.
+          required:
+            - userId
+
+    AccountUpdate:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        accountType:
+          $ref: '#/components/schemas/AccountType'
+
+    AccountResponse:
+      allOf:
+        - $ref: '#/components/schemas/AccountBase'
+        - type: object
+          properties:
+            accountId:
+              type: integer
+            userId:
+              type: integer
+            accountNumber:
+              type: string
+            status:
+              $ref: '#/components/schemas/AccountStatus'
+            balance:
+              type: number
+              format: decimal
+              description: The current account balance.
+            openedAt:
+              type: string
+              format: date-time
+          required:
+            - accountId
+            - userId
+            - accountNumber
+            - status
+            - balance
+            - openedAt
+
+    AccountType:
+      type: string
+      enum:
+        - SAVINGS
+        - CHECKING
+        - INVESTMENT
+      description: The type of the bank account.
+
+    AccountStatus:
+      type: string
+      enum:
+        - PENDING
+        - ACTIVE
+        - DORMANT
+        - CLOSED
+      description: The current status of the bank account.
+
+    DashboardMetricsResponse:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+          format: decimal
+          description: Aggregated revenue/value for Reports screen.
+        totalCustomers:
+          type: integer
+          description: Total customers
+        activeLoans:
+          type: integer
+          description: Total active loans
+      required:
+        - totalRevenue
+        - totalCustomers
+
+    ActivityLogResponse:
+      type: object
+      properties:
+        logId:
+          type: integer
+        userId:
+          type: integer
+        action:
+          type: string
+        resourceType:
+          type: string
+        resourceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        ipAddress:
+          type: string
+        metaData:
+          type: object
+          additionalProperties: true
+      required:
+        - logId
+        - userId
+        - action
+        - resourceType
+        - timestamp
+        - metaData
+
+    ReportRequest:
+      type: object
+      properties:
+        reportType:
+          type: string
+          description: Type of report to generate
+        parameters:
+          type: object
+          additionalProperties: true
+          description: Additional parameters for the report
+      required:
+        - reportType
+
+    ReportResponse:
+      type: object
+      properties:
+        reportId:
+          type: string
+        reportType:
+          type: string
+        generatedAt:
+          type: string
+          format: date-time
+        data:
+          type: object
+          additionalProperties: true
+        format:
+          type: string
+          default: "json"
+      required:
+        - reportId
+        - reportType
+        - generatedAt
+        - data
+        - format
+
+    BranchResponse:
+      type: object
+      properties:
+        branchId:
+          type: integer
+        branchName:
+          type: string
+        address:
+          type: string
+        latitude:
+          type: number
+          format: float
+        longitude:
+          type: number
+          format: float
+        workingHours:
+          type: object
+          additionalProperties:
+            type: string
+        services:
+          type: array
+          items:
+            type: string
+        contactNumber:
+          type: string
+        branch_distance:
+          type: number
+          format: float
+        currentCrowd:
+          $ref: '#/components/schemas/BranchCrowdDataResponse'
+      required:
+        - branchId
+        - branchName
+        - address
+        - latitude
+        - longitude
+        - workingHours
+        - services
+        - contactNumber
+
+    BranchCrowdDataResponse:
+      type: object
+      properties:
+        dataId:
+          type: integer
+        branchId:
+          type: integer
+        timestamp:
+          type: string
+          format: date-time
+        crowdLevel:
+          $ref: '#/components/schemas/CrowdLevel'
+        predictedWaitTime:
+          type: integer
+          description: Wait time in minutes.
+        occupancyRate:
+          type: number
+          format: float
+      required:
+        - dataId
+        - branchId
+        - timestamp
+        - crowdLevel
+        - predictedWaitTime
+        - occupancyRate
+
+    CrowdLevel:
+      type: string
+      enum:
+        - LOW
+        - MEDIUM
+        - HIGH
+      description: The current crowd level at a branch.
+
+    CashFlowData:
+      type: object
+      properties:
+        dataId:
+          type: string
+        branchId:
+          type: string
+        date:
+          type: string
+          format: date
+        cashInflow:
+          type: number
+          format: float
+        cashOutflow:
+          type: number
+          format: float
+        closingBalance:
+          type: number
+          format: float
+      required:
+        - dataId
+        - branchId
+        - date
+        - cashInflow
+        - cashOutflow
+        - closingBalance
+
+    CashFlowForecast:
+      type: object
+      properties:
+        forecastId:
+          type: string
+        branchId:
+          type: string
+        forecastDate:
+          type: string
+          format: date
+        predictedDemand:
+          type: number
+          format: float
+        confidence:
+          type: number
+          format: float
+        factors:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            type: string
+        generatedAt:
+          type: string
+          format: date-time
+      required:
+        - forecastId
+        - branchId
+        - forecastDate
+        - predictedDemand
+        - confidence
+        - factors
+        - recommendations
+        - generatedAt
+
+    ForecastRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+        forecastStart:
+          type: string
+          format: date
+        forecastEnd:
+          type: string
+          format: date
+      required:
+        - branchId
+        - forecastStart
+        - forecastEnd
+
+    ForecastResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashFlowForecast'
+        total:
+          type: integer
+      required:
+        - items
+        - total
+
+    ChatSession:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        userId:
+          type: integer
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+          nullable: true
+        isActive:
+          type: boolean
+      required:
+        - sessionId
+        - userId
+        - startedAt
+        - isActive
+
+    ChatMessage:
+      type: object
+      properties:
+        messageId:
+          type: string
+        sessionId:
+          type: string
+        sender:
+          $ref: '#/components/schemas/MessageSender'
+        content:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+        - messageId
+        - sessionId
+        - sender
+        - content
+        - timestamp
+
+    ChatHistoryResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        total:
+          type: integer
+      required:
+        - messages
+        - total
+
+    SendMessageRequest:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        message:
+          type: string
+        sender:
+          $ref: '#/components/schemas/MessageSender'
+      required:
+        - sessionId
+        - message
+
+    MessageSender:
+      type: string
+      enum:
+        - USER
+        - BOT
+      description: The sender of a chat message.
+
+    DashboardResponse:
+      type: object
+      properties:
+        name:
+          type: string
+        metrics:
+          $ref: '#/components/schemas/DashboardMetrics'
+        recentTransactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionResponse'
+        primaryAccount:
+          $ref: '#/components/schemas/AccountResponse'
+      required:
+        - name
+        - metrics
+        - recentTransactions
+
+    DashboardMetrics:
+      type: object
+      properties:
+        currentBalance:
+          type: number
+          format: decimal
+          description: Sum of balances across all primary user accounts.
+        pendingLoansCount:
+          type: integer
+        recentTransactionsCount:
+          type: integer
+        rewardPoints:
+          type: integer
+      required:
+        - currentBalance
+        - pendingLoansCount
+        - recentTransactionsCount
+        - rewardPoints
+
+    TransactionResponse:
+      type: object
+      properties:
+        transactionId:
+          type: integer
+        sourceAccountId:
+          type: integer
+          nullable: true
+        destinationAccountId:
+          type: integer
+        amount:
+          type: number
+          format: decimal
+        transactionType:
+          type: string
+        status:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        description:
+          type: string
+      required:
+        - transactionId
+        - destinationAccountId
+        - amount
+        - transactionType
+        - status
+        - timestamp
+        - description
+
+    PersonalizedTipsResponse:
+      type: object
+      properties:
+        tips:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialTip'
+        total:
+          type: integer
+      required:
+        - tips
+        - total
+
+    FinancialTip:
+      type: object
+      properties:
+        tipId:
+          type: string
+        userId:
+          type: integer
+        category:
+          $ref: '#/components/schemas/TipCategory'
+        title:
+          type: string
+        content:
+          type: string
+        priority:
+          type: integer
+        generatedAt:
+          type: string
+          format: date-time
+        isRead:
+          type: boolean
+      required:
+        - tipId
+        - userId
+        - category
+        - title
+        - content
+        - priority
+        - generatedAt
+        - isRead
+
+    TipCategory:
+      type: string
+      enum:
+        - SAVING
+        - INVESTMENT
+        - DEBT_MANAGEMENT
+        - BUDGETING
+      description: The category of a financial tip.
+
+    SpendingAnalysisRequest:
+      type: object
+      properties:
+        userId:
+          type: integer
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+        - userId
+        - startDate
+        - endDate
+
+    SpendingAnalysis:
+      type: object
+      properties:
+        totalSpent:
+          type: number
+          format: decimal
+        categoryBreakdown:
+          type: object
+          additionalProperties:
+            type: number
+            format: decimal
+        trends:
+          type: array
+          items:
+            type: string
+        anomalies:
+          type: array
+          items:
+            type: string
+      required:
+        - totalSpent
+        - categoryBreakdown
+        - trends
+        - anomalies
+
+    SavingSuggestionsResponse:
+      type: object
+      properties:
+        suggestions:
+          type: array
+          items:
+            type: string
+      required:
+        - suggestions
+
+    InvestmentRecommendationsResponse:
+      type: object
+      properties:
+        recommendations:
+          type: array
+          items:
+            type: string
+      required:
+        - recommendations
+
+    LoanApplicationCreate:
+      allOf:
+        - $ref: '#/components/schemas/LoanApplicationBase'
+
+    LoanApplicationResponse:
+      allOf:
+        - $ref: '#/components/schemas/LoanApplicationBase'
+        - type: object
+          properties:
+            applicationId:
+              type: integer
+            userId:
+              type: integer
+            status:
+              $ref: '#/components/schemas/LoanStatus'
+            appliedAt:
+              type: string
+              format: date-time
+            processedAt:
+              type: string
+              format: date-time
+              nullable: true
+            riskScore:
+              type: number
+              format: float
+              nullable: true
+          required:
+            - applicationId
+            - userId
+            - status
+            - appliedAt
+
+    LoanApplicationBase:
+      type: object
+      properties:
+        loanType:
+          $ref: '#/components/schemas/LoanType'
+        requestedAmount:
+          type: number
+          format: decimal
+        tenure:
+          type: integer
+        purpose:
+          type: string
+      required:
+        - loanType
+        - requestedAmount
+        - tenure
+        - purpose
+
+    LoanEligibility:
+      type: object
+      properties:
+        userId:
+          type: integer
+        isEligible:
+          type: boolean
+        maxLoanAmount:
+          type: number
+          format: decimal
+        recommendedTenure:
+          type: integer
+        interestRate:
+          type: number
+          format: float
+        conditions:
+          type: array
+          items:
+            type: string
+      required:
+        - userId
+        - isEligible
+        - maxLoanAmount
+        - recommendedTenure
+        - interestRate
+        - conditions
+
+    LoanType:
+      type: string
+      enum:
+        - PERSONAL
+        - HOME
+        - CAR
+        - EDUCATION
+      description: The type of the loan.
+
+    LoanStatus:
+      type: string
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+        - IN_REVIEW
+      description: The current status of a loan application.
+
+    TransactionCreate:
+      allOf:
+        - $ref: '#/components/schemas/TransactionBase'
+        - type: object
+          properties:
+            sourceAccountId:
+              type: integer
+              nullable: true
+            targetAccountId:
+              type: integer
+              nullable: true
+          required:
+            - sourceAccountId
+            - targetAccountId
+
+    AccountAdjustment:
+      allOf:
+        - $ref: '#/components/schemas/TransactionBase'
+        - type: object
+          properties:
+            sourceAccountId:
+              type: integer
+              nullable: true
+            type:
+              $ref: '#/components/schemas/TransactionType'
+          required:
+            - sourceAccountId
+            - type
+
+    TransactionBase:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: decimal
+        description:
+          type: string
+        category:
+          type: string
+      required:
+        - amount
+        - description
+        - category
+
+    TransactionType:
+      type: string
+      enum:
+        - DEBIT
+        - CREDIT
+        - TRANSFER
+      description: The type of a transaction.
+
+    UserLogin:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthToken:
+      type: object
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+          default: bearer
+        refresh_token:
+          type: string
+        user_name:
+          type: string
+        user_role:
+          $ref: '#/components/schemas/UserRole'
+      required:
+        - access_token
+        - token_type
+        - refresh_token
+
+    UserCreate:
+      allOf:
+        - $ref: '#/components/schemas/UserBase'
+        - type: object
+          properties:
+            password:
+              type: string
+              format: password
+          required:
+            - password
+
+    UserResponse:
+      allOf:
+        - $ref: '#/components/schemas/UserBase'
+        - type: object
+          properties:
+            userId:
+              type: integer
+            createdAt:
+              type: string
+              format: date-time
+            lastLogin:
+              type: string
+              format: date-time
+              nullable: true
+          required:
+            - userId
+            - createdAt
+
+    UserUpdate:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/UserRole'
+
+    UserBase:
+      type: object
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/UserRole'
+      required:
+        - username
+        - email
+        - role
+
+    UserRole:
+      type: string
+      enum:
+        - ADMIN
+        - EMPLOYEE
+        - CUSTOMER
+        - BRANCH_OFFICER
+      description: The role of a user.
