@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     # FastAPI Settings
     PROJECT_NAME: str = "FastAPI Banking Project"
     
+    # Groq API Key
+    GROQ_API_KEY: str
+
     @property
     def DATABASE_URL(self) -> str:
         # Using asyncpg driver for asynchronous SQLAlchemy

@@ -6,11 +6,11 @@ from typing import Dict, List
 import random
 import os
 import json
-from groq import Groq
+import uuid
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
-from langchain_core.pydantic_v1 import BaseModel, Field
+from pydantic import BaseModel, Field
 
 from ..repository.financial_repository import TransactionRepository, FinancialTipRepository
 from ..schemas.financial_schema import (
@@ -18,20 +18,15 @@ from ..schemas.financial_schema import (
     SpendingAnalysis,
     SavingSuggestionsResponse,
     InvestmentRecommendationsResponse,
+    FinancialTip,
 )
-from ..enums.financial_enum import TransactionType
-
-
-class SpendingAnalysisPydantic(BaseModel):
-    totalSpent: Decimal = Field(description="Total amount spent")
-    categoryBreakdown: Dict[str, Decimal] = Field(description="Breakdown of spending by category")
-    trends: List[str] = Field(description="Spending trends")
-    anomalies: List[str] = Field(description="Spending anomalies")
+from ..enums.financial_enum import TransactionType, TipCategory
+from ..config import settings
 
 
 class FinancialAdvisoryService:
     """
-    Provides dummy financial advisory insights using seeded data.
+    Provides financial advisory insights using LangChain and Groq.
     """
 
     def __init__(
@@ -41,35 +36,89 @@ class FinancialAdvisoryService:
     ) -> None:
         self.transactionRepository = transactionRepository
         self.tipRepository = tipRepository
-        self.aiService = Groq(api_key=os.environ.get("GROQ_API_KEY"))
-        self.langchain_chat = ChatGroq(temperature=0, groq_api_key=os.environ.get("GROQ_API_KEY"), model_name="mixtral-8x7b-32768")
+        self.langchain_chat = ChatGroq(
+            temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="llama-3.1-8b-instant")
 
     async def generatePersonalizedTips(self, userId: int) -> PersonalizedTipsResponse:
-        prompt = f"Generate 5 personalized financial tips for a user with ID {userId}. Focus on general financial well-being, saving, and smart spending. Provide each tip as a separate point."
-        chat_completion = await self.aiService.chat.completions.create(
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            model="mixtral-8x7b-32768",
-            temperature=0.7,
-            max_tokens=500,
-        )
+        parser = JsonOutputParser(pydantic_object=PersonalizedTipsResponse)
+        prompt = ChatPromptTemplate.from_messages([
+            ("system",
+             "You are a helpful assistant that provides personalized financial tips in JSON format. Ensure each tip includes tipId (UUID), userId (int), category (enum: SAVING, INVESTMENT, EXPENSE_MANAGEMENT, DEBT_REDUCTION, TAX_PLANNING), title (str), content (str), priority (int), generatedAt (datetime in ISO format), and isRead (bool)."),
+            ("user",
+             "Generate 5 personalized financial tips for user {userId}.\n{format_instructions}"),
+        ])
+        chain = prompt | self.langchain_chat | parser
 
-        tips_content = chat_completion.choices[0].message.content
-        # Assuming tips are line-separated, or can be split by a common delimiter
-        generated_tips = [tip.strip()
-                          for tip in tips_content.split('\n') if tip.strip()]
-
-        # For now, we'll just return the generated tips directly.
-        # In a real scenario, you might want to store these or combine with existing ones.
-        return PersonalizedTipsResponse(tips=generated_tips[:5], total=len(generated_tips))
+        try:
+            tips_data = await chain.ainvoke({
+                "userId": userId,
+                "format_instructions": parser.get_format_instructions(),
+            })
+            # Ensure each tip is a FinancialTip object
+            financial_tips = [FinancialTip(**tip) for tip in tips_data['tips']]
+            return PersonalizedTipsResponse(tips=financial_tips, total=len(financial_tips))
+        except Exception as e:
+            # Fallback to dummy data if AI fails
+            current_time = datetime.utcnow()
+            return PersonalizedTipsResponse(
+                tips=[
+                    FinancialTip(
+                        tipId=str(uuid.uuid4()),
+                        userId=userId,
+                        category=TipCategory.EXPENSE_MANAGEMENT,
+                        title="Create a Budget",
+                        content="Track your income and expenses to understand where your money goes.",
+                        priority=1,
+                        generatedAt=current_time,
+                        isRead=False
+                    ),
+                    FinancialTip(
+                        tipId=str(uuid.uuid4()),
+                        userId=userId,
+                        category=TipCategory.SAVING,
+                        title="Automate Savings",
+                        content="Set up automatic transfers to your savings account each payday.",
+                        priority=1,
+                        generatedAt=current_time,
+                        isRead=False
+                    ),
+                    FinancialTip(
+                        tipId=str(uuid.uuid4()),
+                        userId=userId,
+                        category=TipCategory.DEBT_REDUCTION,
+                        title="Pay Off High-Interest Debt",
+                        content="Focus on paying down credit cards or other high-interest loans first.",
+                        priority=2,
+                        generatedAt=current_time,
+                        isRead=False
+                    ),
+                    FinancialTip(
+                        tipId=str(uuid.uuid4()),
+                        userId=userId,
+                        category=TipCategory.INVESTMENT,
+                        title="Build an Emergency Fund",
+                        content="Aim for 3-6 months of living expenses in an easily accessible savings account.",
+                        priority=1,
+                        generatedAt=current_time,
+                        isRead=False
+                    ),
+                    FinancialTip(
+                        tipId=str(uuid.uuid4()),
+                        userId=userId,
+                        category=TipCategory.EXPENSE_MANAGEMENT,
+                        title="Review Subscriptions",
+                        content="Cancel any unused subscriptions to save money monthly.",
+                        priority=3,
+                        generatedAt=current_time,
+                        isRead=False
+                    ),
+                ],
+                total=5
+            )
 
     async def analyzeSpendingPattern(self, userId: int, start: datetime, end: datetime) -> SpendingAnalysis:
         transactions = await self.transactionRepository.findByUserId(userId, start, end)
-        
+
         if not transactions:
             return SpendingAnalysis(
                 totalSpent=Decimal("0"),
@@ -78,18 +127,16 @@ class FinancialAdvisoryService:
                 anomalies=[],
             )
 
-        # Prepare transaction data for the prompt
         transaction_list = "\n".join(
             [f"- {tx.timestamp.date()}: ₹{tx.amount} in {tx.category} ({tx.type})" for tx in transactions]
         )
 
-        parser = JsonOutputParser(pydantic_object=SpendingAnalysisPydantic)
-
+        parser = JsonOutputParser(pydantic_object=SpendingAnalysis)
         prompt = ChatPromptTemplate.from_messages([
             ("system", "You are a helpful assistant that analyzes spending patterns and provides insights in JSON format."),
-            ("user", "Analyze the following transactions for user {userId} from {start_date} to {end_date}:\n{transactions}\n\n{format_instructions}"),
+            ("user",
+             "Analyze the following transactions for user {userId} from {start_date} to {end_date}:\n{transactions}\n\n{format_instructions}"),
         ])
-
         chain = prompt | self.langchain_chat | parser
 
         try:
@@ -100,7 +147,6 @@ class FinancialAdvisoryService:
                 "transactions": transaction_list,
                 "format_instructions": parser.get_format_instructions(),
             })
-            
             return SpendingAnalysis(
                 totalSpent=analysis['totalSpent'],
                 categoryBreakdown=analysis['categoryBreakdown'],
@@ -108,9 +154,9 @@ class FinancialAdvisoryService:
                 anomalies=analysis['anomalies'],
             )
         except Exception as e:
-            # Fallback to the old logic if the AI fails or returns an unexpected format
+            print(e)
             return await self.fallback_analyzeSpendingPattern(transactions)
-    
+
     async def fallback_analyzeSpendingPattern(self, transactions: List) -> SpendingAnalysis:
         total_spent = Decimal("0")
         breakdown: Dict[str, Decimal] = {}
@@ -141,43 +187,52 @@ class FinancialAdvisoryService:
         )
 
     async def getSavingSuggestions(self, userId: int) -> SavingSuggestionsResponse:
-        prompt = f"Generate 3 practical saving suggestions for a user with ID {userId}. Focus on actionable advice. Provide each suggestion as a separate point."
-        chat_completion = await self.aiService.chat.completions.create(
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            model="mixtral-8x7b-32768",
-            temperature=0.7,
-            max_tokens=500,
-        )
+        parser = JsonOutputParser(
+            pydantic_object=SavingSuggestionsResponse)
+        prompt = ChatPromptTemplate.from_messages([
+            ("system", "You are a helpful assistant that provides saving suggestions in JSON format."),
+            ("user",
+             "Generate 3 practical saving suggestions for user {userId}.\n{format_instructions}"),
+        ])
+        chain = prompt | self.langchain_chat | parser
 
-        suggestions_content = chat_completion.choices[0].message.content
-        generated_suggestions = [
-            s.strip() for s in suggestions_content.split('\n') if s.strip()]
-
-        return SavingSuggestionsResponse(suggestions=generated_suggestions[:3])
+        try:
+            suggestions = await chain.ainvoke({
+                "userId": userId,
+                "format_instructions": parser.get_format_instructions(),
+            })
+            return SavingSuggestionsResponse(suggestions=suggestions['suggestions'])
+        except Exception as e:
+            return SavingSuggestionsResponse(
+                suggestions=[
+                    "Cancel unused subscriptions.",
+                    "Cook at home more often.",
+                    "Use public transport or carpool.",
+                ]
+            )
 
     async def getInvestmentRecommendations(self, userId: int, riskProfile: str) -> InvestmentRecommendationsResponse:
-        prompt = f"Generate 2 investment recommendations for a user with ID {userId} who has a {riskProfile} risk profile. Provide actionable advice. Provide each recommendation as a separate point."
-        chat_completion = await self.aiService.chat.completions.create(
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt,
-                }
-            ],
-            model="mixtral-8x7b-32768",
-            temperature=0.7,
-            max_tokens=500,
-        )
+        parser = JsonOutputParser(
+            pydantic_object=InvestmentRecommendationsResponse)
+        prompt = ChatPromptTemplate.from_messages([
+            ("system",
+             "You are a helpful assistant that provides investment recommendations in JSON format."),
+            ("user",
+             "Generate 2 investment recommendations for user {userId} with a {riskProfile} risk profile.\n{format_instructions}"),
+        ])
+        chain = prompt | self.langchain_chat | parser
 
-        recommendations_content = chat_completion.choices[0].message.content
-        generated_recommendations = [
-            r.strip() for r in recommendations_content.split('\n') if r.strip()]
-
-        return InvestmentRecommendationsResponse(
-            recommendations=generated_recommendations[:2]
-        )
+        try:
+            recommendations = await chain.ainvoke({
+                "userId": userId,
+                "riskProfile": riskProfile,
+                "format_instructions": parser.get_format_instructions(),
+            })
+            return InvestmentRecommendationsResponse(recommendations=recommendations['recommendations'])
+        except Exception as e:
+            return InvestmentRecommendationsResponse(
+                recommendations=[
+                    "Consider investing in a diversified index fund.",
+                    "Look into government bonds for lower-risk returns.",
+                ]
+            )
