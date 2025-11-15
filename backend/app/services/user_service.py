@@ -5,6 +5,7 @@ from app.models.user_model import User, UserRole
 from ..schemas.user_schema import UserCreate, UserUpdate, UserResponse
 from ..repository.user_repository import UserRepository
 from .auth_service import AuthenticationService # Dependency
+from .activity_log_service import ActivityLogService
 
 class UserService:
     """
@@ -13,9 +14,10 @@ class UserService:
     - authService: AuthenticationService (Dependency)
     """
 
-    def __init__(self, user_repo: UserRepository, auth_service: AuthenticationService):
+    def __init__(self, user_repo: UserRepository, auth_service: AuthenticationService,activity_log_service:ActivityLogService):
         self.user_repo = user_repo
         self.auth_service = auth_service # Note: authService is used for dependency in the diagram, but we typically wouldn't use it for core CRUD.
+        self.activity_log_service = activity_log_service
 
     # createUser(userData: Map): User
     async def createUser(self, user_data: UserCreate) -> User:
@@ -33,7 +35,21 @@ class UserService:
             passwordHash=hashed_password,
             role=user_data.role
         )
-        return await self.user_repo.save(db_user)
+        saved_user = await self.user_repo.save(db_user) # Save user first
+        
+        # --- ADD LOGGING CALL HERE ---
+        action = "New Customer Registered" if saved_user.role == UserRole.CUSTOMER else "New Employee Added"
+        
+        await self.activity_log_service.log_activity(
+            user_id=saved_user.userId,
+            action=action,
+            resource_type="USER",
+            resource_id=str(saved_user.userId),
+            meta_data={"email": saved_user.email, "role": saved_user.role.value}
+        )
+        # -----------------------------
+        
+        return saved_user
 
     # getUserId(userId: String): User
     async def getUserId(self, user_id: int) -> User:
@@ -45,6 +61,11 @@ class UserService:
     async def get_all_users(self) -> List[User]:
         """Retrieves all users via the repository."""
         return await self.user_repo.get_all_users()
+    
+    async def get_employees(self, skip: int = 0, limit: int = 100) -> List[User]:
+        """Filters and retrieves only staff roles (Admin, Employee, Branch Officer)."""
+        staff_roles = [UserRole.ADMIN, UserRole.EMPLOYEE, UserRole.BRANCH_OFFICER]
+        return await self.user_repo.find_users_by_roles(staff_roles, skip, limit)
     
     # updateUser(userId: String, data: Map): void
     async def updateUser(self, user_id: int, data: UserUpdate) -> User:

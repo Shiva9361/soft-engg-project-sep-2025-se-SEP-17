@@ -20,7 +20,7 @@ class ReportRequest(BaseModel):
 class DashboardMetricsResponse(DashboardMetrics):
     totalRevenue: Decimal = Field(..., description="Aggregated revenue/value for Reports screen.")
     totalCustomers: int = Field(..., description="Total customers")
-    activeLoans: Optional[int] = Field(None, description="Total active loans")
+    active_loans: int = Field(..., description="Total active loans")
     class Config:
         # Use the modern configuration for Pydantic v2
         from_attributes = True

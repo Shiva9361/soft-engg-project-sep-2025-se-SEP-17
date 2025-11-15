@@ -17,7 +17,7 @@ class ActivityLogRepository:
     async def save(self, log: ActivityLog) -> None:
         """Saves a single activity log entry. Used for logging every API call."""
         self.db.add(log)
-        await self.db.flush() 
+        await self.db.commit()
 
     # findByUserId(userId, dateRange): List<ActivityLog>
     async def findByUserId(self, user_id: int, dateRange: Optional[DateRange] = None) -> List[ActivityLog]:
