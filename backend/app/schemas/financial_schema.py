@@ -49,6 +49,5 @@ class InvestmentRecommendationsResponse(BaseModel):
 
 
 class SpendingAnalysisRequest(BaseModel):
-    userId: int
     startDate: date
     endDate: date
