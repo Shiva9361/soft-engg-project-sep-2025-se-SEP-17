@@ -22,6 +22,7 @@ from .services.loan_service import LoanService, LoanEligibilityService, RiskScor
 
 from .repository.branch_repository import BranchRepository
 from .services.branch_service import BranchService, CrowdPredictionService
+from .services.cheque_service import ChequeValidationService
 
 
 from .repository.activity_log_repository import ActivityLogRepository
@@ -107,6 +108,10 @@ def get_branch_service(
 ) -> BranchService:
     return BranchService(branch_repo, crowd_prediction_service, settings)
 
+# --- Cheque ---
+
+def get_cheque_validation_service() -> ChequeValidationService:
+    return ChequeValidationService()
 
 
 # --- Admin & Analytics ---

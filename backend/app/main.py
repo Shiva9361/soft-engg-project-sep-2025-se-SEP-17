@@ -26,7 +26,7 @@ app = FastAPI(
 async def root():
     return {"message": "FastAPI Banking Project is Running"}
 
-from .endpoints import users, accounts, transactions, loans, branchs, admin, cashflow, dashboard
+from .endpoints import users, accounts, transactions, loans, branchs, admin, cashflow, dashboard, cheque
 from .endpoints import cashflow, financial_advisory,chatbot
 
 app.include_router(users.router)
@@ -39,6 +39,7 @@ app.include_router(cashflow.router)
 app.include_router(financial_advisory.router)
 app.include_router(chatbot.router)
 app.include_router(dashboard.router)
+app.include_router(cheque.router)
 # uvicorn app.main:app --reload
 # password for all - TestPass@123!
 
