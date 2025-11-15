@@ -1,0 +1,133 @@
+[32mINFO[0m:     Will watch for changes in these directories: ['/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend']
+[32mINFO[0m:     Uvicorn running on [1mhttp://0.0.0.0:8000[0m (Press CTRL+C to quit)
+[32mINFO[0m:     Started reloader process [[36m[1m66040[0m] using [36m[1mStatReload[0m
+[32mINFO[0m:     Started server process [[36m66042[0m]
+[32mINFO[0m:     Waiting for application startup.
+[32mINFO[0m:     Application startup complete.
+[31mERROR[0m:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/uvicorn/protocols/http/h11_impl.py", line 403, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/uvicorn/middleware/proxy_headers.py", line 60, in __call__
+    return await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/applications.py", line 1134, in __call__
+    await super().__call__(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 125, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 111, in app
+    response = await f(request)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 381, in app
+    solved_result = await solve_dependencies(
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/dependencies/utils.py", line 643, in solve_dependencies
+    solved = await run_in_threadpool(call, **solved_result.values)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/concurrency.py", line 38, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/_backends/_asyncio.py", line 2485, in run_sync_in_worker_thread
+    return await future
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/_backends/_asyncio.py", line 976, in run
+    result = context.run(func, *args)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/endpoints/chatbot.py", line 29, in get_chatbot_service
+    return ChatbotService(session_repo, message_repo)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/services/chatbot_service.py", line 37, in __init__
+    self.langchain_chat = ChatGroq(groq_api_key=settings.GROQ_API_KEY)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/pydantic/v1/main.py", line 347, in __init__
+    raise validation_error
+pydantic.v1.error_wrappers.ValidationError: 1 validation error for ChatGroq
+__root__
+  Client.__init__() got an unexpected keyword argument 'proxies' (type=type_error)
+[33mWARNING[0m:  StatReload detected changes in 'app/services/chatbot_service.py'. Reloading...
+[32mINFO[0m:     Shutting down
+[32mINFO[0m:     Waiting for application shutdown.
+[32mINFO[0m:     Application shutdown complete.
+[32mINFO[0m:     Finished server process [[36m66042[0m]
+[32mINFO[0m:     Started server process [[36m67342[0m]
+[32mINFO[0m:     Waiting for application startup.
+[32mINFO[0m:     Application startup complete.
+[31mERROR[0m:    Exception in ASGI application
+Traceback (most recent call last):
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/uvicorn/protocols/http/h11_impl.py", line 403, in run_asgi
+    result = await app(  # type: ignore[func-returns-value]
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/uvicorn/middleware/proxy_headers.py", line 60, in __call__
+    return await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/applications.py", line 1134, in __call__
+    await super().__call__(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/applications.py", line 113, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/errors.py", line 186, in __call__
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/errors.py", line 164, in __call__
+    await self.app(scope, receive, _send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/middleware/exceptions.py", line 63, in __call__
+    await wrap_app_handling_exceptions(self.app, conn)(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/middleware/asyncexitstack.py", line 18, in __call__
+    await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 716, in __call__
+    await self.middleware_stack(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 736, in app
+    await route.handle(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/routing.py", line 290, in handle
+    await self.app(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 125, in app
+    await wrap_app_handling_exceptions(app, request)(scope, receive, send)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 53, in wrapped_app
+    raise exc
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/_exception_handler.py", line 42, in wrapped_app
+    await app(scope, receive, sender)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 111, in app
+    response = await f(request)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/routing.py", line 381, in app
+    solved_result = await solve_dependencies(
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/fastapi/dependencies/utils.py", line 643, in solve_dependencies
+    solved = await run_in_threadpool(call, **solved_result.values)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/starlette/concurrency.py", line 38, in run_in_threadpool
+    return await anyio.to_thread.run_sync(func)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/to_thread.py", line 56, in run_sync
+    return await get_async_backend().run_sync_in_worker_thread(
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/_backends/_asyncio.py", line 2485, in run_sync_in_worker_thread
+    return await future
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/anyio/_backends/_asyncio.py", line 976, in run
+    result = context.run(func, *args)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/endpoints/chatbot.py", line 29, in get_chatbot_service
+    return ChatbotService(session_repo, message_repo)
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/services/chatbot_service.py", line 37, in __init__
+    self.langchain_chat = ChatGroq(temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="mixtral-8x7b-32768")
+  File "/media/shiva/1DC8ABD92E3661741/soft-engg-project-sep-2025-se-SEP-17/backend/app/venv/lib/python3.10/site-packages/pydantic/v1/main.py", line 347, in __init__
+    raise validation_error
+pydantic.v1.error_wrappers.ValidationError: 1 validation error for ChatGroq
+__root__
+  Client.__init__() got an unexpected keyword argument 'proxies' (type=type_error)
+[32mINFO[0m:     Shutting down
+[32mINFO[0m:     Waiting for application shutdown.
+[32mINFO[0m:     Application shutdown complete.
+[32mINFO[0m:     Finished server process [[36m67342[0m]
+[32mINFO[0m:     Stopping reloader process [[36m[1m66040[0m]
