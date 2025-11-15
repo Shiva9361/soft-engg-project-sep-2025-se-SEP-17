@@ -4,6 +4,9 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Dict, List
 import random
+import os
+import json
+from groq import Groq
 
 from ..repository.financial_repository import TransactionRepository, FinancialTipRepository
 from ..schemas.financial_schema import (
@@ -19,6 +22,7 @@ class FinancialAdvisoryService:
     """
     Provides dummy financial advisory insights using seeded data.
     """
+
     def __init__(
         self,
         transactionRepository: TransactionRepository,
@@ -26,22 +30,110 @@ class FinancialAdvisoryService:
     ) -> None:
         self.transactionRepository = transactionRepository
         self.tipRepository = tipRepository
-        self.aiService = None  # Placeholder for future AI integration
+        self.aiService = Groq(api_key=os.environ.get("GROQ_API_KEY"))
 
     async def generatePersonalizedTips(self, userId: int) -> PersonalizedTipsResponse:
-        tips = await self.tipRepository.findByUserId(userId)
-        sorted_tips = sorted(tips, key=lambda tip: (tip.priority, tip.generatedAt))
-        return PersonalizedTipsResponse(tips=sorted_tips[:5], total=len(sorted_tips))
+        prompt = f"Generate 5 personalized financial tips for a user with ID {userId}. Focus on general financial well-being, saving, and smart spending. Provide each tip as a separate point."
+        chat_completion = await self.aiService.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            model="mixtral-8x7b-32768",
+            temperature=0.7,
+            max_tokens=500,
+        )
+
+        tips_content = chat_completion.choices[0].message.content
+        # Assuming tips are line-separated, or can be split by a common delimiter
+        generated_tips = [tip.strip()
+                          for tip in tips_content.split('\n') if tip.strip()]
+
+        # For now, we'll just return the generated tips directly.
+        # In a real scenario, you might want to store these or combine with existing ones.
+        return PersonalizedTipsResponse(tips=generated_tips[:5], total=len(generated_tips))
 
     async def analyzeSpendingPattern(self, userId: int, start: datetime, end: datetime) -> SpendingAnalysis:
         transactions = await self.transactionRepository.findByUserId(userId, start, end)
+        
+        if not transactions:
+            return SpendingAnalysis(
+                totalSpent=Decimal("0"),
+                categoryBreakdown={},
+                trends=[],
+                anomalies=[],
+            )
+
+        # Prepare transaction data for the prompt
+        transaction_list = "\n".join(
+            [f"- {tx.timestamp.date()}: ₹{tx.amount} in {tx.category} ({tx.type})" for tx in transactions]
+        )
+
+        prompt = f"""
+        Analyze the following transactions for user {userId} from {start.date()} to {end.date()}:
+        {transaction_list}
+
+        Provide the analysis in the following JSON format:
+        {{
+            "totalSpent": "...",
+            "categoryBreakdown": {{
+                "Category1": "Amount1",
+                "Category2": "Amount2"
+            }},
+            "trends": [
+                "Trend 1",
+                "Trend 2"
+            ],
+            "anomalies": [
+                "Anomaly 1",
+                "Anomaly 2"
+            ]
+        }}
+        """
+
+        chat_completion = await self.aiService.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            model="mixtral-8x7b-32768",
+            temperature=0.5,
+            max_tokens=1024,
+            response_format={"type": "json_object"},
+        )
+
+        try:
+            analysis = json.loads(chat_completion.choices[0].message.content)
+            
+            # Convert string amounts to Decimal
+            total_spent = Decimal(analysis.get("totalSpent", "0"))
+            category_breakdown = {
+                k: Decimal(v) for k, v in analysis.get("categoryBreakdown", {}).items()
+            }
+
+            return SpendingAnalysis(
+                totalSpent=total_spent,
+                categoryBreakdown=category_breakdown,
+                trends=analysis.get("trends", []),
+                anomalies=analysis.get("anomalies", []),
+            )
+        except (json.JSONDecodeError, KeyError) as e:
+            # Fallback to the old logic if the AI fails or returns an unexpected format
+            return await self.fallback_analyzeSpendingPattern(transactions)
+    
+    async def fallback_analyzeSpendingPattern(self, transactions: List) -> SpendingAnalysis:
         total_spent = Decimal("0")
         breakdown: Dict[str, Decimal] = {}
 
         for tx in transactions:
             if tx.type == TransactionType.DEBIT:
                 total_spent += tx.amount
-            breakdown[tx.category] = breakdown.get(tx.category, Decimal("0")) + tx.amount
+            breakdown[tx.category] = breakdown.get(
+                tx.category, Decimal("0")) + tx.amount
 
         trends: List[str] = []
         if total_spent > Decimal("1000"):
@@ -56,37 +148,50 @@ class FinancialAdvisoryService:
 
         return SpendingAnalysis(
             totalSpent=Decimal(str(round(total_spent, 2))),
-            categoryBreakdown={k: Decimal(str(round(v, 2))) for k, v in breakdown.items()},
+            categoryBreakdown={k: Decimal(str(round(v, 2)))
+                               for k, v in breakdown.items()},
             trends=trends,
             anomalies=anomalies[:3],
         )
 
     async def getSavingSuggestions(self, userId: int) -> SavingSuggestionsResponse:
-        suggestions = [
-            "Set a 20% monthly savings goal relative to take-home pay.",
-            "Review recurring subscriptions every quarter to remove unused ones.",
-            "Increase emergency fund contributions by ₹1,000 each month.",
-            "Automate monthly transfers to savings to build consistency.",
-        ]
-        random.shuffle(suggestions)
-        return SavingSuggestionsResponse(suggestions=suggestions[:3])
+        prompt = f"Generate 3 practical saving suggestions for a user with ID {userId}. Focus on actionable advice. Provide each suggestion as a separate point."
+        chat_completion = await self.aiService.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
+            ],
+            model="mixtral-8x7b-32768",
+            temperature=0.7,
+            max_tokens=500,
+        )
+
+        suggestions_content = chat_completion.choices[0].message.content
+        generated_suggestions = [
+            s.strip() for s in suggestions_content.split('\n') if s.strip()]
+
+        return SavingSuggestionsResponse(suggestions=generated_suggestions[:3])
 
     async def getInvestmentRecommendations(self, userId: int, riskProfile: str) -> InvestmentRecommendationsResponse:
-        base_recommendations = {
-            "conservative": [
-                "Focus on recurring deposits and short-term debt mutual funds.",
-                "Maintain a 6-month emergency corpus before new investments.",
+        prompt = f"Generate 2 investment recommendations for a user with ID {userId} who has a {riskProfile} risk profile. Provide actionable advice. Provide each recommendation as a separate point."
+        chat_completion = await self.aiService.chat.completions.create(
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt,
+                }
             ],
-            "moderate": [
-                "Use balanced hybrid funds with ~60/40 equity-debt allocation.",
-                "Diversify via low-cost index funds using SIPs.",
-            ],
-            "aggressive": [
-                "Increase SIP amounts in equity funds during market dips.",
-                "Add diversified international index funds for growth.",
-            ],
-        }
-        profile = riskProfile.lower()
+            model="mixtral-8x7b-32768",
+            temperature=0.7,
+            max_tokens=500,
+        )
+
+        recommendations_content = chat_completion.choices[0].message.content
+        generated_recommendations = [
+            r.strip() for r in recommendations_content.split('\n') if r.strip()]
+
         return InvestmentRecommendationsResponse(
-            recommendations=base_recommendations.get(profile, base_recommendations["moderate"])
+            recommendations=generated_recommendations[:2]
         )
