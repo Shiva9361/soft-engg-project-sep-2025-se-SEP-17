@@ -41,13 +41,14 @@ async def get_personalized_tips(
 @router.post(
     "/spending-analysis",
     response_model=SpendingAnalysis,
-    summary="Analyze spending pattern between two dates (dummy data)"
+    summary="Analyze spending pattern between two dates"
 )
 async def analyze_spending(
     request: SpendingAnalysisRequest,
     current_user: User = Depends(get_current_user),
     service: FinancialAdvisoryService = Depends(get_financial_service),
 ):
+    print(request)
     start = datetime.combine(request.startDate, datetime.min.time())
     end = datetime.combine(request.endDate, datetime.max.time())
     return await service.analyzeSpendingPattern(current_user.userId, start, end)
@@ -56,7 +57,7 @@ async def analyze_spending(
 @router.get(
     "/savings",
     response_model=SavingSuggestionsResponse,
-    summary="Get saving suggestions (dummy data)"
+    summary="Get saving suggestions"
 )
 async def get_saving_suggestions(
     current_user: User = Depends(get_current_user),
@@ -71,7 +72,8 @@ async def get_saving_suggestions(
     summary="Get investment recommendations based on risk profile (dummy data)"
 )
 async def get_investment_recommendations(
-    riskProfile: str = Query("moderate", description="Risk appetite: conservative, moderate, aggressive"),
+    riskProfile: str = Query(
+        "moderate", description="Risk appetite: conservative, moderate, aggressive"),
     current_user: User = Depends(get_current_user),
     service: FinancialAdvisoryService = Depends(get_financial_service),
 ):

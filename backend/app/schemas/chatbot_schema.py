@@ -11,7 +11,7 @@ class ChatMessage(BaseModel):
     sender: MessageSender
     content: str
     timestamp: datetime
-    metadata: Dict[str, str] = {}
+    metadata: Dict[str, str | int] = {}
 
 
 class ChatSession(BaseModel):

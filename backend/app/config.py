@@ -1,4 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Optional
+
 
 class Settings(BaseSettings):
     # Database Settings
@@ -7,10 +9,17 @@ class Settings(BaseSettings):
     POSTGRES_HOST: str
     POSTGRES_PORT: int
     POSTGRES_DB: str
-    
+
     # FastAPI Settings
     PROJECT_NAME: str = "FastAPI Banking Project"
-    
+
+    # Groq API Key
+    GROQ_API_KEY: str
+    # Geoapify API Key
+    GEOAPIFY_API_KEY: str
+
+    ALPHA_VANTAGE_API_KEY: str
+
     @property
     def DATABASE_URL(self) -> str:
         # Using asyncpg driver for asynchronous SQLAlchemy
@@ -20,8 +29,9 @@ class Settings(BaseSettings):
         )
 
     model_config = SettingsConfigDict(
-        env_file=".env", 
+        env_file=".env",
         extra="ignore"
     )
+
 
 settings = Settings()

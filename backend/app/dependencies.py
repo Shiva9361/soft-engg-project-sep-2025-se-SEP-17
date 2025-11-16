@@ -5,6 +5,7 @@ from app.repository.user_repository import UserRepository
 from app.services.user_service import UserService
 from app.services.auth_service import AuthenticationService
 from app.security import token_manager
+from app.config import settings
 
 
 from .repository.account_repository import AccountRepository
@@ -21,6 +22,7 @@ from .services.loan_service import LoanService, LoanEligibilityService, RiskScor
 
 from .repository.branch_repository import BranchRepository
 from .services.branch_service import BranchService, CrowdPredictionService
+from .services.cheque_service import ChequeValidationService
 
 
 from .repository.activity_log_repository import ActivityLogRepository
@@ -28,6 +30,8 @@ from .repository.metrics_repository import MetricsRepository
 from .services.admin_service import AdminService
 
 from .services.dashboard_service import DashboardService
+from .repository.cashflow_repository import CashFlowRepository
+from .services.cashflow_service import CashFlowForecastingService
 
 from .services.activity_log_service import ActivityLogService
 
@@ -92,11 +96,15 @@ def get_transaction_service(
 def get_loan_repo(db: AsyncSession = Depends(get_db)) -> LoanRepository:
     return LoanRepository(db)
 
-def get_eligibility_service() -> LoanEligibilityService:
-    return LoanEligibilityService()
+def get_eligibility_service(
+    user_repo: UserRepository = Depends(get_user_repo),
+    account_repo: AccountRepository = Depends(get_account_repo),
+    loan_repo: LoanRepository = Depends(get_loan_repo),
+) -> LoanEligibilityService:
+    return LoanEligibilityService(user_repo, account_repo, loan_repo, settings)
 
 def get_risk_scoring_service() -> RiskScoringService:
-    return RiskScoringService()
+    return RiskScoringService(settings)
 
 def get_loan_service(
     loan_repo: LoanRepository = Depends(get_loan_repo),
@@ -118,8 +126,12 @@ def get_branch_service(
     branch_repo: BranchRepository = Depends(get_branch_repo),
     crowd_prediction_service: CrowdPredictionService = Depends(get_crowd_prediction_service)
 ) -> BranchService:
-    return BranchService(branch_repo, crowd_prediction_service)
+    return BranchService(branch_repo, crowd_prediction_service, settings)
 
+# --- Cheque ---
+
+def get_cheque_validation_service() -> ChequeValidationService:
+    return ChequeValidationService()
 
 
 # --- Admin & Analytics ---
@@ -160,7 +172,14 @@ def get_dashboard_service(
     """Provides a DashboardService instance by injecting all required repositories."""
     return DashboardService(account_repo, transaction_repo, loan_repo,user_repo)
 
+# --- Cashflow ---
+def get_cashflow_repo(db: AsyncSession = Depends(get_db)) -> CashFlowRepository:
+    return CashFlowRepository(db)
 
+def get_cashflow_service(
+    cashflow_repo: CashFlowRepository = Depends(get_cashflow_repo),
+) -> CashFlowForecastingService:
+    return CashFlowForecastingService(cashflow_repo, settings)
 def get_activity_log_service(
     activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository)
 ) -> ActivityLogService:
