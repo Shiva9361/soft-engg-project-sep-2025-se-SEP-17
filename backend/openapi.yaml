@@ -93,10 +93,9 @@ info:
     - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
       - `ChatbotService.sendMessage`: Generates contextual responses to user queries based on the ongoing conversation history.
 
-    **Cheque Service (`cheque_service.py`)**
-    - **GenAI API:** (Mocked)
-      - `ChequeValidationService.validate_cheque`: This service currently uses a mock implementation. It is designed to be replaced with a real GenAI service that would perform Optical Character Recognition (OCR) and fraud detection on cheque images.
-
+          **Cheque Service (`cheque_service.py`)**
+          - **OCR Engine:** `Tesseract` (via `pytesseract`)
+            - `ChequeValidationService.validate_cheque`: Performs OCR on a cheque image to extract the text. It then uses regular expressions to find and validate the date and amount from the extracted text.
     **Financial Service (`financial_service.py`)**
     - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
       - `FinancialAdvisoryService.generatePersonalizedTips`: Creates personalized financial tips for users.
@@ -110,8 +109,12 @@ info:
       - `RiskScoringService.calculateRiskScore`: Calculates a risk score for loan applications to assist in the approval process by evaluating the loan application details.
 
     **Cashflow Service (`cashflow_service.py`)**
-    - **GenAI API:** (Mocked)
-      - `CashFlowForecastingService.generateForecast`: This service uses a heuristic-based mock implementation. It is intended to be replaced by a GenAI model that can provide more accurate cash flow predictions based on a wider range of factors.
+    - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
+      - `CashFlowForecastingService.generateForecast`: Generates a cash flow forecast based on historical data.
+      - `CashFlowForecastingService.identifyHighDemandPeriods`: Identifies periods of high demand from historical data.
+      - `CashFlowForecastingService.getRecommendations`: Provides operational recommendations based on high-demand periods.
+    - **Financial Data API:** `Alpha Vantage`
+      - `CashFlowForecastingService.getHistoricalData`: Fetches historical stock data, which is used as a proxy for cash flow data.
   version: 1.0.0
 paths:
   /accounts/:

@@ -30,6 +30,8 @@ from .repository.metrics_repository import MetricsRepository
 from .services.admin_service import AdminService
 
 from .services.dashboard_service import DashboardService
+from .repository.cashflow_repository import CashFlowRepository
+from .services.cashflow_service import CashFlowForecastingService
 
 # --- Dependency Resolvers ---
 
@@ -156,5 +158,11 @@ def get_dashboard_service(
     """Provides a DashboardService instance by injecting all required repositories."""
     return DashboardService(account_repo, transaction_repo, loan_repo,user_repo)
 
+# --- Cashflow ---
+def get_cashflow_repo(db: AsyncSession = Depends(get_db)) -> CashFlowRepository:
+    return CashFlowRepository(db)
 
-
+def get_cashflow_service(
+    cashflow_repo: CashFlowRepository = Depends(get_cashflow_repo),
+) -> CashFlowForecastingService:
+    return CashFlowForecastingService(cashflow_repo, settings)
