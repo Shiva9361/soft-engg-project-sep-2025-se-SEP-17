@@ -71,6 +71,42 @@ info:
         - `GET /admin/dashboard/metrics`: Provides high-level metrics for the dashboard.
         - `GET /admin/users/{user_id}/activity`: Retrieves detailed activity logs for a specific user.
       - **Implementation:** These endpoints aggregate data from various parts of the system to populate the admin dashboard, offering a comprehensive overview of the application's usage and performance.
+  x-genai-api-usage:
+    title: GenAI and Map API Usage
+    description: |
+      This section details the usage of external GenAI and Map APIs within the application's services.
+
+      **Branch Service (`branch_service.py`)**
+      - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
+        - `CrowdPredictionService.predictCrowdLevel`: Predicts crowd levels based on historical data.
+        - `CrowdPredictionService.updateRealTimeData`: Predicts wait times based on current crowd levels.
+        - `BranchService.getOptimalVisitTime`: Predicts the optimal visit time for a branch.
+      - **Map API:** `Geoapify Routing API`
+        - `BranchService.getNearbyBranches`: Calculates the travel time to nearby branches to provide the most convenient options to the user. A fallback to Haversine distance is implemented if the API key is unavailable.
+
+      **Chatbot Service (`chatbot_service.py`)**
+      - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
+        - `ChatbotService.sendMessage`: Generates contextual responses to user queries based on the ongoing conversation history.
+
+      **Cheque Service (`cheque_service.py`)**
+      - **GenAI API:** (Mocked)
+        - `ChequeValidationService.validate_cheque`: This service currently uses a mock implementation. It is designed to be replaced with a real GenAI service that would perform Optical Character Recognition (OCR) and fraud detection on cheque images.
+
+      **Financial Service (`financial_service.py`)**
+      - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
+        - `FinancialAdvisoryService.generatePersonalizedTips`: Creates personalized financial tips for users.
+        - `FinancialAdvisoryService.analyzeSpendingPattern`: Analyzes a user's transaction history to identify spending patterns and anomalies.
+        - `FinancialAdvisoryService.getSavingSuggestions`: Generates actionable savings suggestions.
+        - `FinancialAdvisoryService.getInvestmentRecommendations`: Provides investment recommendations tailored to the user's risk profile.
+
+      **Loan Service (`loan_service.py`)**
+      - **GenAI API:** `ChatGroq` with the `llama-3.1-8b-instant` model.
+        - `LoanEligibilityService.checkEligibility`: Assesses a user's creditworthiness and eligibility for a loan by analyzing their financial summary and loan history.
+        - `RiskScoringService.calculateRiskScore`: Calculates a risk score for loan applications to assist in the approval process by evaluating the loan application details.
+
+      **Cashflow Service (`cashflow_service.py`)**
+      - **GenAI API:** (Mocked)
+        - `CashFlowForecastingService.generateForecast`: This service uses a heuristic-based mock implementation. It is intended to be replaced by a GenAI model that can provide more accurate cash flow predictions based on a wider range of factors.
 paths:
   /accounts/:
     post:

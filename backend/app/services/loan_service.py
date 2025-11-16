@@ -7,33 +7,164 @@ from ..repository.loan_repository import LoanRepository
 from ..models.loan_model import LoanApplication
 from ..schemas.loan_schema import LoanApplicationCreate, LoanApplicationResponse, LoanEligibility
 from ..enums.loan_enum import LoanType, LoanStatus
-import random
+from fastapi import HTTPException, status
+from typing import List
+from datetime import datetime, timezone
+from decimal import Decimal
+from langchain_groq import ChatGroq
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import JsonOutputParser
+from pydantic import BaseModel, Field
 
-# Placeholder Services for Eligibility and Risk (AI Guy's responsibility)
-# We mock these for now to make the LoanService functional.
+from ..repository.loan_repository import LoanRepository
+from ..repository.user_repository import UserRepository
+from ..repository.account_repository import AccountRepository
+from ..models.loan_model import LoanApplication
+from ..schemas.loan_schema import LoanApplicationCreate, LoanApplicationResponse, LoanEligibility
+from ..enums.loan_enum import LoanType, LoanStatus
+from ..config import settings
+
+
+class LoanEligibilityPydantic(BaseModel):
+    is_eligible: bool = Field(description="Whether the user is eligible for the loan")
+    max_loan_amount: float = Field(description="Maximum loan amount the user is eligible for")
+    recommended_tenure: int = Field(description="Recommended loan tenure in months")
+    interest_rate: float = Field(description="Applicable interest rate")
+    conditions: List[str] = Field(description="Conditions for the loan")
+
+
+class RiskScorePydantic(BaseModel):
+    risk_score: float = Field(description="The calculated risk score for the loan application, ranging from 0.0 to 1.0")
+
 
 class LoanEligibilityService:
-    """C: LoanEligibilityService (MOCK) - Calculates eligibility and terms."""
-    async def checkEligibility(self, user_id: int, loan_type: LoanType, requested_amount: Decimal) -> LoanEligibility:
-        # MOCK IMPLEMENTATION: Assume eligible if amount is under 1,00,000
-        is_eligible = requested_amount <= Decimal(100000)
-        
-        return LoanEligibility(
-            userId=user_id,
-            isEligible=is_eligible,
-            maxLoanAmount=Decimal(150000),
-            recommendedTenure=60,
-            interestRate=9.5 if is_eligible else 12.0,
-            conditions=["Credit score > 700", "Stable income verified"]
+    """Service to determine loan eligibility using GenAI."""
+
+    def __init__(
+        self,
+        user_repo: UserRepository,
+        account_repo: AccountRepository,
+        loan_repo: LoanRepository,
+        settings: settings,
+    ):
+        self.user_repo = user_repo
+        self.account_repo = account_repo
+        self.loan_repo = loan_repo
+        self.langchain_chat = ChatGroq(
+            temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="llama-3.1-8b-instant"
         )
 
+    async def checkEligibility(self, user_id: int, loan_type: LoanType, requested_amount: Decimal) -> LoanEligibility:
+        user = await self.user_repo.findById(user_id)
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+
+        accounts = await self.account_repo.findByUser(user_id)
+        loans = await self.loan_repo.findByUserId(user_id)
+
+        accounts_summary = "\n".join(
+            [f"- Account {acc.accountId}: Type: {acc.accountType.value}, Balance: {acc.balance}" for acc in accounts]
+        )
+        loans_summary = "\n".join(
+            [f"- Loan {ln.applicationId}: Type: {ln.loanType.value}, Amount: {ln.requestedAmount}, Status: {ln.status.value}" for ln in loans]
+        )
+
+        parser = JsonOutputParser(pydantic_object=LoanEligibilityPydantic)
+        prompt = ChatPromptTemplate.from_messages(
+            [
+                (
+                    "system",
+                    "You are an AI assistant that determines loan eligibility based on user data. Provide the response in JSON format.",
+                ),
+                (
+                    "user",
+                    "User Details:\n- User ID: {user_id}\n- User Role: {user_role}\n\n"
+                    "Financial Summary:\n{accounts_summary}\n\n"
+                    "Loan History:\n{loans_summary}\n\n"
+                    "Requested Loan:\n- Type: {loan_type}\n- Amount: {requested_amount}\n\n"
+                    "Based on this information, is the user eligible for the loan? "
+                    "Provide eligibility status, max loan amount, recommended tenure, interest rate, and any conditions.\n\n"
+                    "{format_instructions}",
+                ),
+            ]
+        )
+        chain = prompt | self.langchain_chat | parser
+
+        try:
+            response_data = await chain.ainvoke(
+                {
+                    "user_id": user_id,
+                    "user_role": user.role.value,
+                    "accounts_summary": accounts_summary,
+                    "loans_summary": loans_summary,
+                    "loan_type": loan_type.value,
+                    "requested_amount": float(requested_amount),
+                    "format_instructions": parser.get_format_instructions(),
+                }
+            )
+            return LoanEligibility(userId=user_id, **response_data)
+        except Exception as e:
+            print(f"Error checking loan eligibility with GenAI: {e}")
+            # Fallback to a mock implementation
+            is_eligible = requested_amount <= Decimal(100000)
+            return LoanEligibility(
+                userId=user_id,
+                isEligible=is_eligible,
+                maxLoanAmount=Decimal(150000),
+                recommendedTenure=60,
+                interestRate=9.5 if is_eligible else 12.0,
+                conditions=["Credit score > 700", "Stable income verified"],
+            )
+
+
 class RiskScoringService:
-    """C: RiskScoringService (MOCK) - Calculates risk score."""
+    """Service to calculate risk score for a loan application using GenAI."""
+
+    def __init__(self, settings: settings):
+        self.langchain_chat = ChatGroq(
+            temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="llama-3.1-8b-instant"
+        )
+
     async def calculateRiskScore(self, application: LoanApplication) -> float:
-        # MOCK IMPLEMENTATION: Random score based on amount
-        if application.requestedAmount > Decimal(50000):
-            return 0.75 + random.random() * 0.1 # High risk
-        return 0.20 + random.random() * 0.1 # Low risk
+        parser = JsonOutputParser(pydantic_object=RiskScorePydantic)
+        prompt = ChatPromptTemplate.from_messages(
+            [
+                (
+                    "system",
+                    "You are an AI assistant that calculates a risk score for a loan application. The score should be between 0.0 (low risk) and 1.0 (high risk). Provide the response in JSON format.",
+                ),
+                (
+                    "user",
+                    "Loan Application Details:\n"
+                    "- Loan Type: {loan_type}\n"
+                    "- Requested Amount: {requested_amount}\n"
+                    "- Tenure: {tenure} months\n"
+                    "- Purpose: {purpose}\n\n"
+                    "Calculate the risk score for this loan application.\n\n"
+                    "{format_instructions}",
+                ),
+            ]
+        )
+        chain = prompt | self.langchain_chat | parser
+
+        try:
+            response_data = await chain.ainvoke(
+                {
+                    "loan_type": application.loanType.value,
+                    "requested_amount": float(application.requestedAmount),
+                    "tenure": application.tenure,
+                    "purpose": application.purpose,
+                    "format_instructions": parser.get_format_instructions(),
+                }
+            )
+            return response_data["risk_score"]
+        except Exception as e:
+            print(f"Error calculating risk score with GenAI: {e}")
+            # Fallback to a mock implementation
+            if application.requestedAmount > Decimal(50000):
+                return 0.75
+            return 0.20
+
 
 # --- C: LoanService ---
 class LoanService:

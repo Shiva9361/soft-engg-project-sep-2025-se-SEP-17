@@ -81,11 +81,15 @@ def get_transaction_service(
 def get_loan_repo(db: AsyncSession = Depends(get_db)) -> LoanRepository:
     return LoanRepository(db)
 
-def get_eligibility_service() -> LoanEligibilityService:
-    return LoanEligibilityService()
+def get_eligibility_service(
+    user_repo: UserRepository = Depends(get_user_repo),
+    account_repo: AccountRepository = Depends(get_account_repo),
+    loan_repo: LoanRepository = Depends(get_loan_repo),
+) -> LoanEligibilityService:
+    return LoanEligibilityService(user_repo, account_repo, loan_repo, settings)
 
 def get_risk_scoring_service() -> RiskScoringService:
-    return RiskScoringService()
+    return RiskScoringService(settings)
 
 def get_loan_service(
     loan_repo: LoanRepository = Depends(get_loan_repo),
