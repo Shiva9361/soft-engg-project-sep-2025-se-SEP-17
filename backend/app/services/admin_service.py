@@ -76,7 +76,8 @@ class AdminService:
             loanApplicationsCount=len(all_loans),
             systemHealth="OK",
             totalRevenue=total_revenue,
-            pendingCheques=pending_cheques
+            pendingCheques=pending_cheques,
+            active_loans=active_loans
         )
 
     # FIX 2: getUserActivity uses the actual DB repository
@@ -104,7 +105,7 @@ class AdminService:
                 "metrics": [metrics.model_dump()],
                 "summary": {
                     "totalCustomers": metrics.totalCustomers,
-                    "activeLoans": metrics.activeLoans,
+                    "active_loans": metrics.active_loans,
                     "totalTransactions": metrics.totalTransactions,
                     "totalRevenue": metrics.totalRevenue,
                 }
@@ -113,9 +114,11 @@ class AdminService:
         elif reportType == "user_activity":
             date_range = parameters.get("dateRange")
             logs = await self.activity_log_repo.findAll(date_range)
+            pydantic_logs = [ActivityLogResponse.model_validate(log) for log in logs]
+        
             data = {
                 "totalActivities": len(logs),
-                "activities": [log.model_dump() for log in logs]
+                "activities": [log.model_dump() for log in pydantic_logs]
             }
         
         else:

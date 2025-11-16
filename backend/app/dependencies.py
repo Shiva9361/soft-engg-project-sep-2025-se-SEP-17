@@ -33,6 +33,8 @@ from .services.dashboard_service import DashboardService
 from .repository.cashflow_repository import CashFlowRepository
 from .services.cashflow_service import CashFlowForecastingService
 
+from .services.activity_log_service import ActivityLogService
+
 # --- Dependency Resolvers ---
 
 def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
@@ -44,12 +46,23 @@ def get_auth_service(user_repo: UserRepository = Depends(get_user_repo)) -> Auth
     # We inject the token_manager and the UserRepository
     return AuthenticationService(user_repo, token_manager)
 
+def get_activity_log_repository(db: AsyncSession = Depends(get_db)) -> ActivityLogRepository:
+    # ... definition ...
+    return ActivityLogRepository(db)
+
+def get_activity_log_service(
+    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository)
+) -> ActivityLogService:
+    # ... definition ...
+    return ActivityLogService(activity_log_repo)
+
 def get_user_service(
     user_repo: UserRepository = Depends(get_user_repo),
-    auth_service: AuthenticationService = Depends(get_auth_service)
+    auth_service: AuthenticationService = Depends(get_auth_service),
+    activity_log_service: ActivityLogService = Depends(get_activity_log_service)
 ) -> UserService:
     """Provides a UserService instance."""
-    return UserService(user_repo, auth_service)
+    return UserService(user_repo, auth_service,activity_log_service)
 
 
 # ---- Account---
@@ -97,8 +110,9 @@ def get_loan_service(
     loan_repo: LoanRepository = Depends(get_loan_repo),
     eligibility_service: LoanEligibilityService = Depends(get_eligibility_service),
     risk_scoring_service: RiskScoringService = Depends(get_risk_scoring_service),
+    activity_log_service: ActivityLogService = Depends(get_activity_log_service)
 ) -> LoanService:
-    return LoanService(loan_repo, eligibility_service, risk_scoring_service)
+    return LoanService(loan_repo, eligibility_service, risk_scoring_service,activity_log_service)
 
 # --- Branch ---
 
@@ -166,3 +180,7 @@ def get_cashflow_service(
     cashflow_repo: CashFlowRepository = Depends(get_cashflow_repo),
 ) -> CashFlowForecastingService:
     return CashFlowForecastingService(cashflow_repo, settings)
+def get_activity_log_service(
+    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository)
+) -> ActivityLogService:
+    return ActivityLogService(activity_log_repo)

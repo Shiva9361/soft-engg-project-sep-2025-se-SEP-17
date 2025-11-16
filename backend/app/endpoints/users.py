@@ -53,27 +53,14 @@ async def get_current_user(
     return user
 
 
-async def get_current_admin(
-    token_credentials: HTTPAuthorizationCredentials = Depends(oauth2_scheme), 
-    user_service: UserService = Depends(get_user_service)
-) -> User:
-    token = token_credentials.credentials 
-
-    payload = token_manager.validateToken(token)
-    
-    if not payload or payload.get("sub") != "access":
+async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Dependency that ensures the current user has the ADMIN role."""
+    if current_user.role != UserRole.ADMIN:
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid access token",
-            headers={"WWW-Authenticate": "Bearer"},
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Requires Admin privileges."
         )
-    user_id = payload.get("user_id")
-    if user_id is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token missing user ID")
-    
-    user = await user_service.getUserId(user_id)
-    if user.role == UserRole.ADMIN:
-        return user
+    return current_user
 # --- User Management Endpoints (Maps to UserService methods) ---
 
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)

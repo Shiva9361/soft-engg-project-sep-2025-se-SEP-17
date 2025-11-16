@@ -35,6 +35,8 @@ class LoanEligibilityPydantic(BaseModel):
 
 class RiskScorePydantic(BaseModel):
     risk_score: float = Field(description="The calculated risk score for the loan application, ranging from 0.0 to 1.0")
+from .activity_log_service import ActivityLogService
+import random
 
 
 class LoanEligibilityService:
@@ -172,11 +174,13 @@ class LoanService:
         self, 
         loan_repo: LoanRepository, 
         eligibility_service: LoanEligibilityService, 
-        risk_scoring_service: RiskScoringService
+        risk_scoring_service: RiskScoringService,
+        activity_log_service: ActivityLogService
     ):
         self.loan_repo = loan_repo
         self.eligibility_service = eligibility_service
         self.risk_scoring_service = risk_scoring_service
+        self.activity_log_service = activity_log_service
 
     # applyForLoan(loanData: Map): LoanApplication
     async def applyForLoan(self, loan_data: LoanApplicationCreate, user_id: int) -> LoanApplication:
@@ -196,7 +200,17 @@ class LoanService:
             purpose=loan_data.purpose,
             status=LoanStatus.SUBMITTED # Directly submitted
         )
-        return await self.loan_repo.saveApplication(new_loan)
+        submitted_loan = await self.loan_repo.saveApplication(new_loan)
+        await self.activity_log_service.log_activity(
+            user_id=user_id,
+            action="Loan Submitted",
+            resource_type="LOAN",
+            resource_id=str(submitted_loan.applicationId),
+            meta_data={"amount": str(submitted_loan.requestedAmount)}
+        )
+        # ---------------------------------------
+        
+        return submitted_loan
 
     # getLoanStatus(applicationId): LoanStatus
     async def getLoanStatus(self, application_id: int, user_id: int) -> LoanApplication:
@@ -224,11 +238,24 @@ class LoanService:
         # 2. Set Status (Simple automatic approval if score is low)
         if risk_score < 0.60:
             loan.status = LoanStatus.APPROVED
+            st = "Approved"
         else:
             loan.status = LoanStatus.UNDER_REVIEW # Requires manual review
+            st = "Under Review"
 
         loan.processedAt = datetime.now(timezone.utc).replace(tzinfo=None)
-        return await self.loan_repo.saveApplication(loan)
+        new_status = loan.status
+        processed_loan = await self.loan_repo.saveApplication(loan)
+        await self.activity_log_service.log_activity(
+            user_id=processed_loan.userId, # Logged under the user whose loan was affected
+            action=f"Loan {st} by admin", # e.g., LOAN_APPROVED_BY_ADMIN
+            resource_type="LOAN",
+            resource_id=str(processed_loan.applicationId),
+            meta_data={"status": new_status.value, "risk_score": processed_loan.riskScore}
+        )
+        # ---------------------------------------------
+        
+        return processed_loan
         
     # findByUserId(userId): List<LoanApplication>
     async def getLoansByUserId(self, user_id: int) -> List[LoanApplication]:

@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from ..models import user_model # Relative import changed
 from ..schemas import user_schema # Relative import changed
+from ..enums import user_enum
 
 class UserRepository:
     """Implements the I: UserRepository methods for database access."""
@@ -30,7 +31,15 @@ class UserRepository:
             select(user_model.User).filter(user_model.User.email == email)
         )
         return result.scalar_one_or_none()
-    
+    async def find_users_by_roles(self, roles: List[user_enum.UserRole], skip: int = 0, limit: int = 100) -> List[user_model.User]:
+        """Fetches users matching a list of specified roles."""
+        result = await self.db.execute(
+            select(user_model.User)
+            .filter(user_model.User.role.in_(roles))
+            .offset(skip)
+            .limit(limit)
+        )
+        return result.scalars().all()
     # save(user: User): User
     async def save(self, user: user_model.User) -> user_model.User:
         self.db.add(user)
