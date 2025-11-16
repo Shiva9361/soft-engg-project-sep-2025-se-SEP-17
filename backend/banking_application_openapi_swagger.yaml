@@ -132,7 +132,10 @@ paths:
         **User Story:** This is a core banking function necessary for users to engage with other features and supports all user stories that require a user to have a bank account.
 
         **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
         - `403 Forbidden`: If a non-admin user tries to create an account for another user.
+        - `404 Not Found`: If the specified user does not exist.
       operationId: create_account
       requestBody:
         description: Account creation details
@@ -162,6 +165,9 @@ paths:
         Retrieves a list of all bank accounts owned by the currently authenticated user.
 
         **User Story:** This is a fundamental feature for customers to view their accounts and supports all user stories that require a user to select one of their accounts.
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: read_my_accounts
       responses:
         "200":
@@ -184,6 +190,7 @@ paths:
         **User Story:** This is a fundamental feature for customers to view their account details and supports all user stories that require a user to view the details of a specific account.
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the account does not exist or the user is not the owner.
       operationId: read_single_account
       parameters:
@@ -212,6 +219,10 @@ paths:
         Retrieves key performance indicators and metrics for the admin dashboard.
 
         **User Story:** Admin Dashboard
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an admin.
       operationId: get_dashboard_metrics
       parameters:
         - name: startDate
@@ -243,6 +254,11 @@ paths:
         Retrieves activity logs for a specific user, optionally filtered by a date range.
 
         **User Story:** Admin Dashboard
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an admin.
+        - `404 Not Found`: If the user does not exist.
       operationId: get_user_activity
       parameters:
         - name: user_id
@@ -282,6 +298,11 @@ paths:
         Generates a system report, such as a monthly financial summary or user activity analysis.
 
         **User Story:** Admin Dashboard
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an admin.
       operationId: generate_report
       requestBody:
         description: Report generation request
@@ -307,6 +328,11 @@ paths:
         Finds branches near the user's location with current crowd data.
 
         **User Story:** Map Integration (GEN AI)
+
+        **Error Handling:**
+        - `400 Bad Request`: If the latitude or longitude are invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a list of branches without crowd data with a `200 OK` status.
       operationId: get_nearby_branches
       parameters:
         - name: latitude
@@ -351,7 +377,9 @@ paths:
         **User Story:** Map Integration (GEN AI)
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the branch does not exist.
+        - If the GenAI service is unavailable, the endpoint will return branch details without crowd data with a `200 OK` status.
       operationId: get_branch_details
       parameters:
         - name: branch_id
@@ -379,7 +407,9 @@ paths:
         **User Story:** Map Integration (GEN AI)
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the branch does not exist.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based response (e.g., mid-day) with a `200 OK` status.
       operationId: get_optimal_visit_time
       parameters:
         - name: branch_id
@@ -421,6 +451,12 @@ paths:
         This endpoint is used internally to feed data into the crowd prediction model.
 
         **User Story:** Map Integration (GEN AI)
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an employee or admin.
+        - `404 Not Found`: If the branch does not exist.
       operationId: update_branch_crowd_data
       parameters:
         - name: branch_id
@@ -456,6 +492,11 @@ paths:
         Get historical cash flow data for a branch.
 
         **User Story:** Cash Flow Forecasting
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not a branch officer or admin.
+        - `404 Not Found`: If the branch does not exist.
       operationId: get_historical_data
       parameters:
         - name: branchId
@@ -494,6 +535,12 @@ paths:
         Identify high-demand days based on recent inflows.
 
         **User Story:** Cash Flow Forecasting
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not a branch officer or admin.
+        - `404 Not Found`: If the branch does not exist.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based response with a `200 OK` status.
       operationId: get_high_demand_days
       parameters:
         - name: branchId
@@ -521,6 +568,12 @@ paths:
         Get operational recommendations based on recent demand.
 
         **User Story:** Cash Flow Forecasting
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not a branch officer or admin.
+        - `404 Not Found`: If the branch does not exist.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based response with a `200 OK` status.
       operationId: get_recommendations
       parameters:
         - name: branchId
@@ -547,6 +600,13 @@ paths:
         Generate a cash flow forecast.
 
         **User Story:** Cash Flow Forecasting
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not a branch officer or admin.
+        - `404 Not Found`: If the branch does not exist.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based forecast with a `200 OK` status.
       operationId: generate_forecast
       requestBody:
         required: true
@@ -571,6 +631,9 @@ paths:
         Creates a new chat session for the authenticated user.
 
         **User Story:** Chatbot Assistant (GEN AI)
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: create_session
       responses:
         "201":
@@ -591,7 +654,10 @@ paths:
         **User Story:** Chatbot Assistant (GEN AI)
 
         **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the session ID does not exist or does not belong to the user.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based response with a `200 OK` status.
       operationId: send_message
       requestBody:
         required: true
@@ -618,6 +684,7 @@ paths:
         **User Story:** Chatbot Assistant (GEN AI)
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the session ID does not exist or does not belong to the user.
       operationId: end_session
       parameters:
@@ -645,6 +712,7 @@ paths:
         **User Story:** Chatbot Assistant (GEN AI)
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the session ID does not exist or does not belong to the user.
       operationId: get_history
       parameters:
@@ -670,6 +738,11 @@ paths:
         Validates a cheque image using the ChequeValidationService.
 
         **User Story:** Cheque Validation / Verification (GEN AI)
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the OCR service is unavailable, the endpoint will return a failed validation with a `200 OK` status.
       operationId: validate_cheque_endpoint
       requestBody:
         required: true
@@ -694,6 +767,9 @@ paths:
         Fetches all aggregated data required for the Customer Dashboard in one optimized API call.
 
         **User Story:** This provides customers with a snapshot of their financial status, which is a primary need for any banking application user.
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: get_customer_dashboard_overview
       responses:
         "200":
@@ -712,6 +788,10 @@ paths:
         Get personalized financial tips.
 
         **User Story:** Personalized Financial Tips (GEN AI)
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a list of generic financial tips with a `200 OK` status.
       operationId: get_personalized_tips
       responses:
         "200":
@@ -730,6 +810,11 @@ paths:
         Analyze spending pattern between two dates.
 
         **User Story:** Personalized Financial Tips (GEN AI)
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a basic spending analysis with a `200 OK` status.
       operationId: analyze_spending
       requestBody:
         required: true
@@ -754,6 +839,10 @@ paths:
         Get saving suggestions.
 
         **User Story:** Personalized Financial Tips (GEN AI)
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a list of generic saving suggestions with a `200 OK` status.
       operationId: get_saving_suggestions
       responses:
         "200":
@@ -772,6 +861,10 @@ paths:
         Get investment recommendations based on risk profile.
 
         **User Story:** Personalized Financial Tips (GEN AI)
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a list of generic investment recommendations with a `200 OK` status.
       operationId: get_investment_recommendations
       parameters:
         - name: riskProfile
@@ -799,7 +892,8 @@ paths:
         **User Story:** Loan Disbursement Support (GEN AI)
 
         **Error Handling:**
-        - `400 Bad Request`: If the eligibility check fails.
+        - `400 Bad Request`: If the eligibility check fails or the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: submit_loan_application
       requestBody:
         required: true
@@ -824,6 +918,11 @@ paths:
         Checks a user's eligibility for a loan and provides offered terms before submission.
 
         **User Story:** Loan Disbursement Support (GEN AI)
+
+        **Error Handling:**
+        - `400 Bad Request`: If the loan type or amount are invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based eligibility check with a `200 OK` status.
       operationId: check_loan_eligibility
       parameters:
         - name: loan_type
@@ -853,6 +952,9 @@ paths:
         Retrieves all loan applications for the authenticated user.
 
         **User Story:** Loan Disbursement Support (GEN AI)
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: get_my_loan_history
       responses:
         "200":
@@ -875,6 +977,7 @@ paths:
         **User Story:** Loan Disbursement Support (GEN AI)
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `404 Not Found`: If the loan application does not exist or the user is not the owner.
       operationId: get_single_loan_status
       parameters:
@@ -903,6 +1006,9 @@ paths:
 
         **Error Handling:**
         - `400 Bad Request`: If the application is not found or has already been processed.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an admin or employee.
+        - If the GenAI service is unavailable, the endpoint will return a rule-based risk score with a `200 OK` status.
       operationId: process_loan_application
       parameters:
         - name: application_id
@@ -927,6 +1033,11 @@ paths:
         Executes an atomic transfer from a source account to a target account.
 
         **User Story:** This is a core banking feature that supports all user stories involving the movement of funds.
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid or the source account has insufficient funds.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `404 Not Found`: If the source or destination account does not exist.
       operationId: transfer_funds
       requestBody:
         required: true
@@ -951,6 +1062,12 @@ paths:
         Handles single account adjustments, such as deposits and withdrawals.
 
         **User Story:** This is a core banking feature that supports all user stories involving deposits and withdrawals.
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
+        - `403 Forbidden`: If the user is not an admin or employee.
+        - `404 Not Found`: If the account does not exist.
       operationId: adjust_balance
       requestBody:
         required: true
@@ -975,6 +1092,9 @@ paths:
         Retrieves recent transactions initiated by the current user.
 
         **User Story:** This is a fundamental feature for customers to track their finances and supports user stories related to financial analysis and advice.
+
+        **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
       operationId: get_my_transactions
       parameters:
         - name: limit
@@ -1001,6 +1121,10 @@ paths:
         Authenticate user and issue tokens.
 
         **User Story:** This is a core security feature that is required for all user stories as it enables user authentication.
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the credentials are invalid.
       operationId: login
       requestBody:
         required: true
@@ -1025,6 +1149,10 @@ paths:
         Renew access token using refresh token.
 
         **User Story:** This is a core security feature that is required for all user stories as it enables persistent user sessions.
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the refresh token is invalid or expired.
       operationId: refresh_token
       requestBody:
         required: true
@@ -1052,6 +1180,9 @@ paths:
         Register a new user.
 
         **User Story:** User Management
+
+        **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid or the email is already in use.
       operationId: create_new_user
       requestBody:
         required: true
@@ -1078,7 +1209,9 @@ paths:
         **User Story:** User Management
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `403 Forbidden`: If a non-admin user tries to view another user's profile.
+        - `404 Not Found`: If the user does not exist.
       operationId: get_user_by_id
       parameters:
         - name: user_id
@@ -1103,7 +1236,10 @@ paths:
         **User Story:** User Management
 
         **Error Handling:**
+        - `400 Bad Request`: If the request body is invalid.
+        - `401 Unauthorized`: If the user is not authenticated.
         - `403 Forbidden`: If a non-admin user tries to update another user's profile.
+        - `404 Not Found`: If the user does not exist.
       operationId: update_user_profile
       parameters:
         - name: user_id
@@ -1134,8 +1270,10 @@ paths:
         **User Story:** User Management
 
         **Error Handling:**
+        - `401 Unauthorized`: If the user is not authenticated.
         - `403 Forbidden`: For non-admin users.
         - `400 Bad Request`: If an admin tries to delete their own account.
+        - `404 Not Found`: If the user does not exist.
       operationId: delete_user
       parameters:
         - name: user_id
