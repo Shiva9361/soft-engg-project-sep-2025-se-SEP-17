@@ -32,6 +32,16 @@ jobs:
           pip install pytest pytest-asyncio httpx[http2] pytest-cov aiosqlite asgi-lifespan
       
       - name: Run tests
+        env:
+          DATABASE_URL: sqlite+aiosqlite:///test_db.sqlite
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: 5432
+          POSTGRES_DB: testdb
+          GROQ_API_KEY: test-groq-key
+          GEOAPIFY_API_KEY: test-geo-key
+          ALPHA_VANTAGE_API_KEY: test-alpha-key
         run: |
           cd backend
           source venv/bin/activate
