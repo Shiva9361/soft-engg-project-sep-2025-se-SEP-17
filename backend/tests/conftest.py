@@ -78,6 +78,30 @@ async def prepare_database():
         pass
 
 @pytest.fixture()
+async def db_session():
+    """Provides a clean database session for each test."""
+    # Dispose of existing engine connections
+    await test_engine.dispose()
+    
+    # Clear and recreate database before each test
+    try:
+        if os.path.exists(TEST_DB_FILE):
+            os.remove(TEST_DB_FILE)
+    except OSError:
+        pass
+    
+    # Recreate tables
+    async with test_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    
+    # Provide session
+    async with TestSessionLocal() as session:
+        yield session
+        
+    # Dispose connections after test
+    await test_engine.dispose()
+
+@pytest.fixture()
 async def client():
     """An httpx AsyncClient with dependency override applied."""
     # Apply dependency override

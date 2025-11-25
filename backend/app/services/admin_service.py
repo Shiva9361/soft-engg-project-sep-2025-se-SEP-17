@@ -54,10 +54,10 @@ class AdminService:
         active_loans = sum(1 for loan in all_loans if loan.status in [LoanStatus.APPROVED, LoanStatus.DISBURSED])
         
         # Total Revenue (Simplistic: Sum of all credit transactions)
-        total_revenue = sum(
+        total_revenue = Decimal(sum(
             tx.amount for tx in all_transactions 
             if tx.type == TransactionType.CREDIT
-        ).quantize(Decimal('0.01'))
+        )).quantize(Decimal('0.01'))
         
         # Total Transactions Count
         total_transactions_count = len(all_transactions)
