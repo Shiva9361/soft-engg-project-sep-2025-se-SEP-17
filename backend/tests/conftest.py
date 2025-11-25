@@ -21,6 +21,17 @@ TEST_DATABASE_URL = f"sqlite+aiosqlite:///{TEST_DB_FILE}"
 # Make tests use the test sqlite DB for any module that reads settings at import time.
 os.environ.setdefault("DATABASE_URL", TEST_DATABASE_URL)
 
+# Provide minimal defaults for other required environment variables so app imports
+# and pydantic Settings validation succeed in the test environment.
+os.environ.setdefault("POSTGRES_USER", "test")
+os.environ.setdefault("POSTGRES_PASSWORD", "test")
+os.environ.setdefault("POSTGRES_HOST", "localhost")
+os.environ.setdefault("POSTGRES_PORT", "5432")
+os.environ.setdefault("POSTGRES_DB", "testdb")
+os.environ.setdefault("GROQ_API_KEY", "test-groq")
+os.environ.setdefault("GEOAPIFY_API_KEY", "test-geo")
+os.environ.setdefault("ALPHA_VANTAGE_API_KEY", "test-alpha")
+
 # Now safe to import the FastAPI app and DB helpers
 from app.main import app
 from app.database import Base, get_db
