@@ -145,6 +145,7 @@ class BranchService:
     def __init__(self, branch_repo: BranchRepository, crowd_prediction_service: CrowdPredictionService, settings: settings):
         self.branch_repo = branch_repo
         self.crowd_prediction_service = crowd_prediction_service
+        self.settings = settings
         self.http_client = httpx.AsyncClient()
         self.langchain_chat = ChatGroq(
             temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="llama-3.1-8b-instant")
