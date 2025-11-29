@@ -2,9 +2,7 @@ name: Run Tests
 
 on:
   push:
-    branches: [ main, develop, repository-tests ]
   pull_request:
-    branches: [ main, develop, repository-tests ]
 
 jobs:
   backend-tests:
