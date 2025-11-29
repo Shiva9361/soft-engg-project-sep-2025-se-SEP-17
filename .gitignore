@@ -1,5 +1,29 @@
+# Python virtual environments
 venv
 .venv
+
+# Python cache
 __pycache__
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables
 .env
+
+# Logs
 *.log
+
+# Test coverage
+.coverage
+.pytest_cache/
+htmlcov/
+.coverage.*
+coverage.xml
+*.cover
+.hypothesis/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3

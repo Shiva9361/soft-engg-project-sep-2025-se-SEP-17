@@ -4,7 +4,9 @@
   "private": true,
   "scripts": {
     "serve": "vue-cli-service serve",
-    "build": "vue-cli-service build"
+    "build": "vue-cli-service build",
+    "test:unit": "vitest",
+    "test:coverage": "vitest --coverage"
   },
   "dependencies": {
     "bootstrap": "^5.3.8",
@@ -12,7 +14,13 @@
     "vue-router": "^4.0.3"
   },
   "devDependencies": {
+    "@vitejs/plugin-vue": "^4.6.2",
+    "@vitest/coverage-v8": "^1.6.1",
+    "@vitest/ui": "^1.0.4",
     "@vue/cli-plugin-router": "~5.0.0",
-    "@vue/cli-service": "~5.0.0"
+    "@vue/cli-service": "~5.0.0",
+    "@vue/test-utils": "^2.4.1",
+    "jsdom": "^23.0.1",
+    "vitest": "^1.0.4"
   }
 }
