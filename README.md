@@ -48,3 +48,66 @@ npm run serve
 Once compiled successfully, open your browser and visit:
 
 👉 http://localhost:8080/
+
+---
+
+## 🧪 Test Summary & How To Run Tests
+
+This project includes comprehensive test suites for the backend (PyTest) and the frontend (Vitest). CI is configured to run all tests on every branch push and pull request.
+
+### Backend (PyTest)
+- Location: `backend/tests/`
+- Auto-discovery: Files named `test_*.py`
+
+Run locally on Windows PowerShell:
+```powershell
+# From repository root
+cd "D:\IITM\Degree\SE Project\Code\soft-engg-project-sep-2025-se-SEP-17"
+
+# Create & activate virtual environment (recommended)
+python -m venv backend\.venv
+& "backend/.venv/Scripts/Activate.ps1"
+
+# Install dependencies
+pip install -r backend/requirements.txt
+
+# Run tests
+pytest -q
+
+# Run tests with coverage (HTML + XML)
+pytest --cov=app --cov-report=html --cov-report=xml -q
+```
+- Coverage HTML report: `htmlcov/index.html`
+- Coverage XML: `coverage.xml`
+
+### Frontend (Vitest)
+- Location: `frontend/tests/`
+- Config: `frontend/vitest.config.js` (jsdom, Vue plugin)
+
+Run locally:
+```powershell
+cd frontend
+npm install
+
+# Unit tests
+npm run test:unit
+
+# Coverage report
+npm run test:coverage
+```
+
+### Continuous Integration (CI)
+- Workflow: `.github/workflows/pytest.yml`
+- Runs backend tests on Python 3.10 & 3.11
+- Runs frontend tests on Node.js 18 & 20
+- Triggers on all branches for `push` and `pull_request`
+
+To verify CI on GitHub:
+1. Push your changes to any branch
+2. Open the repository → Actions tab
+3. Confirm both backend and frontend jobs pass
+
+### Tips
+- If venv activation is blocked: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+- Clean caches when needed: `.pytest_cache/`, `htmlcov/`, `frontend/coverage/`
+- Use `npm ci` for reproducible frontend installs
