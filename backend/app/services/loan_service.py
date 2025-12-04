@@ -104,7 +104,14 @@ class LoanEligibilityService:
                     "format_instructions": parser.get_format_instructions(),
                 }
             )
-            return LoanEligibility(userId=user_id, **response_data)
+            return LoanEligibility(
+                userId=user_id,
+                isEligible=response_data["is_eligible"],
+                maxLoanAmount=Decimal(str(response_data["max_loan_amount"])),
+                recommendedTenure=response_data["recommended_tenure"],
+                interestRate=response_data["interest_rate"],
+                conditions=response_data["conditions"]
+            )
         except Exception as e:
             print(f"Error checking loan eligibility with GenAI: {e}")
             # Fallback to a mock implementation
