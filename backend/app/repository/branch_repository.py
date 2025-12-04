@@ -1,4 +1,4 @@
-from typing import Optional, List
+from typing import Optional, List, Tuple
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from sqlalchemy import desc, func, extract
@@ -58,11 +58,11 @@ class BranchRepository:
         return branch
     
     # findNearby(lat, lon, radius): List<Branch> (Simplified for development)
-    async def findNearby(self, lat: float, lon: float, radius: float) -> List[Branch]:
+    async def findNearby(self, lat: float, lon: float, radius: float) -> List[Tuple[Branch, float]]:
         result = await self.db.execute(select(Branch))
         all_branches = result.scalars().all()
         
-        nearby_branches = []
+        nearby_branches_with_distance: List[Tuple[Branch, float]] = []
         
         # 2. Filter branches in Python using the Haversine formula
         for branch in all_branches:
@@ -77,11 +77,11 @@ class BranchRepository:
             if distance <= radius:
                 # Add a temporary attribute for debugging/sorting if needed
                 # branch.distance = distance 
-                nearby_branches.append(branch)
+                nearby_branches_with_distance.append((branch, distance))
 
-            branch.branch_distance = round(distance,2)
+            # branch.branch_distance = round(distance,2)
                 
-        return nearby_branches
+        return nearby_branches_with_distance
 
     # --- CrowdData Persistence (I: CrowdDataRepository) ---
 

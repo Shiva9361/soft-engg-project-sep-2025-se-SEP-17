@@ -18,13 +18,13 @@ router = APIRouter(
 # --- 1. GET: Find Nearby Branches (Main Map View) ---
 @router.get("/nearby", response_model=List[branch_schema.BranchResponse])
 async def get_nearby_branches(
-    latitude: float = Query(..., description="User's current latitude."),
-    longitude: float = Query(..., description="User's current longitude."),
-    radius_km: float = Query(5.0, description="Search radius in kilometers."),
+    lat: float = Query(..., description="User's current latitude."),
+    lon: float = Query(..., description="User's current longitude."),
+    radius: float = Query(5.0, description="Search radius in kilometers."),
     branch_service: BranchService = Depends(get_branch_service)
 ):
     """(C: BranchService.getNearbyBranches) Finds branches near the user's location with current crowd data."""
-    return await branch_service.getNearbyBranches(latitude, longitude, radius_km)
+    return await branch_service.getNearbyBranches(lat, lon, radius)
 
 # --- 2. GET: Get Single Branch Details ---
 @router.get("/{branch_id}", response_model=branch_schema.BranchResponse)
