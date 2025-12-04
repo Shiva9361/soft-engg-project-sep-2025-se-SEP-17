@@ -195,20 +195,38 @@ class ChequeValidationService:
         print(f"DEBUG: validation_response type: {type(validation_response)}")
         print(f"DEBUG: validation_response: {validation_response}")
         
+        # Sanitize validation result to remove null bytes
+        def sanitize_dict(d):
+            if isinstance(d, dict):
+                return {k: sanitize_dict(v) for k, v in d.items()}
+            if isinstance(d, list):
+                return [sanitize_dict(v) for v in d]
+            if isinstance(d, str):
+                return d.replace("\x00", "")
+            return d
+
+        sanitized_result = sanitize_dict(validation_response.dict())
+
         # Create request object
         new_request = ChequeRequest(
             user_id=user_id,
             amount=request.amount,
             account_number=request.account_number,
-            cheque_image_base64=request.cheque_image_base64,
+            cheque_image_base64=request.cheque_image_base64.replace("\x00", ""),
             status=ChequeStatus.PENDING,
-            automated_validation_result=validation_response.dict()
+            automated_validation_result=sanitized_result
         )
         
-        created_request = await self.cheque_repository.create_request(new_request)
-        print(f"DEBUG: created_request type: {type(created_request)}")
-        print(f"DEBUG: created_request: {created_request}")
-        return created_request
+        try:
+            created_request = await self.cheque_repository.create_request(new_request)
+            print(f"DEBUG: created_request type: {type(created_request)}")
+            print(f"DEBUG: created_request: {created_request}")
+            return created_request
+        except Exception as e:
+            print(f"ERROR saving cheque request: {e}")
+            import traceback
+            traceback.print_exc()
+            raise e
 
     async def get_pending_requests(self):
         return await self.cheque_repository.get_pending_requests()
@@ -216,4 +234,8 @@ class ChequeValidationService:
     async def approve_cheque_request(self, request_id: int):
         from app.enums.cheque_enum import ChequeStatus
         return await self.cheque_repository.update_status(request_id, ChequeStatus.APPROVED)
+
+    async def reject_cheque_request(self, request_id: int):
+        from app.enums.cheque_enum import ChequeStatus
+        return await self.cheque_repository.update_status(request_id, ChequeStatus.REJECTED)
 
