@@ -13,6 +13,9 @@ class ChequeValidationService:
     Service for validating cheques using OCR and Groq Vision AI.
     """
 
+    def __init__(self, cheque_repository=None):
+        self.cheque_repository = cheque_repository
+
     async def validate_cheque(self, request: ChequeValidationRequest) -> ChequeValidationResponse:
         """
         Validates a cheque by performing OCR on the image to extract and validate the date and amount.
@@ -182,3 +185,35 @@ class ChequeValidationService:
                 message=f"An error occurred during cheque validation: {e}",
                 validated_data={}
             )
+
+    async def submit_cheque_request(self, user_id: int, request: ChequeValidationRequest):
+        from app.models.cheque_model import ChequeRequest
+        from app.enums.cheque_enum import ChequeStatus
+
+        # Run automated validation first
+        validation_response = await self.validate_cheque(request)
+        print(f"DEBUG: validation_response type: {type(validation_response)}")
+        print(f"DEBUG: validation_response: {validation_response}")
+        
+        # Create request object
+        new_request = ChequeRequest(
+            user_id=user_id,
+            amount=request.amount,
+            account_number=request.account_number,
+            cheque_image_base64=request.cheque_image_base64,
+            status=ChequeStatus.PENDING,
+            automated_validation_result=validation_response.dict()
+        )
+        
+        created_request = await self.cheque_repository.create_request(new_request)
+        print(f"DEBUG: created_request type: {type(created_request)}")
+        print(f"DEBUG: created_request: {created_request}")
+        return created_request
+
+    async def get_pending_requests(self):
+        return await self.cheque_repository.get_pending_requests()
+
+    async def approve_cheque_request(self, request_id: int):
+        from app.enums.cheque_enum import ChequeStatus
+        return await self.cheque_repository.update_status(request_id, ChequeStatus.APPROVED)
+

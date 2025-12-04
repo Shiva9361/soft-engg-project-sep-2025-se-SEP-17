@@ -12,7 +12,7 @@ async def lifespan(app: FastAPI):
     print(f"Starting up {settings.PROJECT_NAME}...")
 
     # Run the database warmup
-    await db_warmup()
+    # await db_warmup()
 
     yield
 

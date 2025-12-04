@@ -37,32 +37,39 @@ from .services.activity_log_service import ActivityLogService
 
 # --- Dependency Resolvers ---
 
+
 def get_user_repo(db: AsyncSession = Depends(get_db)) -> UserRepository:
     """Provides a UserRepository instance with an active DB session."""
     return UserRepository(db)
+
 
 def get_auth_service(user_repo: UserRepository = Depends(get_user_repo)) -> AuthenticationService:
     """Provides an AuthenticationService instance."""
     # We inject the token_manager and the UserRepository
     return AuthenticationService(user_repo, token_manager)
 
+
 def get_activity_log_repository(db: AsyncSession = Depends(get_db)) -> ActivityLogRepository:
     # ... definition ...
     return ActivityLogRepository(db)
 
+
 def get_activity_log_service(
-    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository)
+    activity_log_repo: ActivityLogRepository = Depends(
+        get_activity_log_repository)
 ) -> ActivityLogService:
     # ... definition ...
     return ActivityLogService(activity_log_repo)
 
+
 def get_user_service(
     user_repo: UserRepository = Depends(get_user_repo),
     auth_service: AuthenticationService = Depends(get_auth_service),
-    activity_log_service: ActivityLogService = Depends(get_activity_log_service)
+    activity_log_service: ActivityLogService = Depends(
+        get_activity_log_service)
 ) -> UserService:
     """Provides a UserService instance."""
-    return UserService(user_repo, auth_service,activity_log_service)
+    return UserService(user_repo, auth_service, activity_log_service)
 
 
 # ---- Account---
@@ -70,6 +77,7 @@ def get_user_service(
 def get_account_repo(db: AsyncSession = Depends(get_db)) -> AccountRepository:
     """Provides an AccountRepository instance."""
     return AccountRepository(db)
+
 
 def get_account_service(
     account_repo: AccountRepository = Depends(get_account_repo),
@@ -79,12 +87,16 @@ def get_account_service(
     return AccountService(account_repo, user_repo)
 
 # --- Transaction ---
+
+
 def get_transaction_repo(db: AsyncSession = Depends(get_db)) -> TransactionRepository:
     """Provides a TransactionRepository instance."""
     return TransactionRepository(db)
 
+
 def get_transaction_service(
-    db: AsyncSession = Depends(get_db), # We pass the session here for atomic commit control
+    # We pass the session here for atomic commit control
+    db: AsyncSession = Depends(get_db),
     account_repo: AccountRepository = Depends(get_account_repo),
     transaction_repo: TransactionRepository = Depends(get_transaction_repo),
 ) -> TransactionService:
@@ -93,8 +105,10 @@ def get_transaction_service(
 
 # --- Loan ---
 
+
 def get_loan_repo(db: AsyncSession = Depends(get_db)) -> LoanRepository:
     return LoanRepository(db)
+
 
 def get_eligibility_service(
     user_repo: UserRepository = Depends(get_user_repo),
@@ -103,35 +117,52 @@ def get_eligibility_service(
 ) -> LoanEligibilityService:
     return LoanEligibilityService(user_repo, account_repo, loan_repo, settings)
 
+
 def get_risk_scoring_service() -> RiskScoringService:
     return RiskScoringService(settings)
 
+
 def get_loan_service(
     loan_repo: LoanRepository = Depends(get_loan_repo),
-    eligibility_service: LoanEligibilityService = Depends(get_eligibility_service),
-    risk_scoring_service: RiskScoringService = Depends(get_risk_scoring_service),
-    activity_log_service: ActivityLogService = Depends(get_activity_log_service)
+    eligibility_service: LoanEligibilityService = Depends(
+        get_eligibility_service),
+    risk_scoring_service: RiskScoringService = Depends(
+        get_risk_scoring_service),
+    activity_log_service: ActivityLogService = Depends(
+        get_activity_log_service)
 ) -> LoanService:
-    return LoanService(loan_repo, eligibility_service, risk_scoring_service,activity_log_service)
+    return LoanService(loan_repo, eligibility_service, risk_scoring_service, activity_log_service)
 
 # --- Branch ---
+
 
 def get_branch_repo(db: AsyncSession = Depends(get_db)) -> BranchRepository:
     return BranchRepository(db)
 
+
 def get_crowd_prediction_service(branch_repo: BranchRepository = Depends(get_branch_repo)) -> CrowdPredictionService:
-    return CrowdPredictionService(branch_repo)
+    return CrowdPredictionService(branch_repo, settings)
+
 
 def get_branch_service(
     branch_repo: BranchRepository = Depends(get_branch_repo),
-    crowd_prediction_service: CrowdPredictionService = Depends(get_crowd_prediction_service)
+    crowd_prediction_service: CrowdPredictionService = Depends(
+        get_crowd_prediction_service)
 ) -> BranchService:
     return BranchService(branch_repo, crowd_prediction_service, settings)
 
 # --- Cheque ---
 
-def get_cheque_validation_service() -> ChequeValidationService:
-    return ChequeValidationService()
+
+from .repository.cheque_repository import ChequeRepository
+
+def get_cheque_repo(db: AsyncSession = Depends(get_db)) -> ChequeRepository:
+    return ChequeRepository(db)
+
+def get_cheque_validation_service(
+    cheque_repo: ChequeRepository = Depends(get_cheque_repo)
+) -> ChequeValidationService:
+    return ChequeValidationService(cheque_repo)
 
 
 # --- Admin & Analytics ---
@@ -141,17 +172,21 @@ def get_activity_log_repository(db: AsyncSession = Depends(get_db)) -> ActivityL
     # PASS THE DB SESSION
     return ActivityLogRepository(db)
 
+
 def get_metrics_repository() -> MetricsRepository:
     """Provides a MetricsRepository instance (MOCK/In-Memory for now)."""
     # NOTE: Since MetricsRepo is in-memory/mock, it doesn't need 'db' unless you change it later.
     return MetricsRepository()
 
+
 def get_admin_service(
     user_repo: UserRepository = Depends(get_user_repo),
     loan_repo: LoanRepository = Depends(get_loan_repo),
     transaction_repo: TransactionRepository = Depends(get_transaction_repo),
-    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository), # Must be passed
-    metrics_repo: MetricsRepository = Depends(get_metrics_repository) # Must be passed
+    activity_log_repo: ActivityLogRepository = Depends(
+        get_activity_log_repository),  # Must be passed
+    metrics_repo: MetricsRepository = Depends(
+        get_metrics_repository)  # Must be passed
 ) -> AdminService:
     """Provides an AdminService instance with all required repos."""
     # Ensure all 5 required arguments are passed here:
@@ -160,8 +195,9 @@ def get_admin_service(
         loan_repo=loan_repo,
         transaction_repo=transaction_repo,
         activity_log_repo=activity_log_repo,
-        metrics_repo=metrics_repo # Passing the dependency here
+        metrics_repo=metrics_repo  # Passing the dependency here
     )
+
 
 def get_dashboard_service(
     account_repo: AccountRepository = Depends(get_account_repo),
@@ -170,17 +206,23 @@ def get_dashboard_service(
     user_repo: UserRepository = Depends(get_user_repo)
 ) -> DashboardService:
     """Provides a DashboardService instance by injecting all required repositories."""
-    return DashboardService(account_repo, transaction_repo, loan_repo,user_repo)
+    return DashboardService(account_repo, transaction_repo, loan_repo, user_repo)
 
 # --- Cashflow ---
+
+
 def get_cashflow_repo(db: AsyncSession = Depends(get_db)) -> CashFlowRepository:
     return CashFlowRepository(db)
+
 
 def get_cashflow_service(
     cashflow_repo: CashFlowRepository = Depends(get_cashflow_repo),
 ) -> CashFlowForecastingService:
     return CashFlowForecastingService(cashflow_repo, settings)
+
+
 def get_activity_log_service(
-    activity_log_repo: ActivityLogRepository = Depends(get_activity_log_repository)
+    activity_log_repo: ActivityLogRepository = Depends(
+        get_activity_log_repository)
 ) -> ActivityLogService:
     return ActivityLogService(activity_log_repo)
