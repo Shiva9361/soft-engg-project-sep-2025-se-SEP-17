@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import List, Dict
+from typing import List, Dict, Any
 from pydantic import BaseModel, Field
 
 from ..enums.chatbot_enum import MessageSender
@@ -11,7 +11,7 @@ class ChatMessage(BaseModel):
     sender: MessageSender
     content: str
     timestamp: datetime
-    metadata: Dict[str, str | int] = {}
+    metadata: Dict[str, Any] = {}
 
 
 class ChatSession(BaseModel):

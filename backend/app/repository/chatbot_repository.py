@@ -70,14 +70,21 @@ class ChatMessageRepository:
             ("SESSION-003", MessageSender.USER, "How can I increase my savings?"),
             ("SESSION-003", MessageSender.BOT, "Try setting up a recurring deposit of ₹5,000."),
         ]
-        for session_id, sender, content in messages:
+        total_messages = len(messages)
+        for i, (session_id, sender, content) in enumerate(messages):
+            # Timestamps should be in the past but sequential.
+            # We subtract (total - i) minutes.
+            # i=0: now - 7 min
+            # i=1: now - 6 min
+            # ...
+            # i=6: now - 1 min
             self._storage.append(
                 ChatMessage(
                     messageId=f"MSG-{next(self._id_counter):04d}",
                     sessionId=session_id,
                     sender=sender,
                     content=content,
-                    timestamp=now - timedelta(minutes=next(self._id_counter)),
+                    timestamp=now - timedelta(minutes=(total_messages - i)),
                     metadata={"source": sender.value},
                 )
             )

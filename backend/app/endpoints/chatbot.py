@@ -23,10 +23,13 @@ class SendMessageRequest(BaseModel):
     sender: MessageSender = MessageSender.USER
 
 
+# Global instances for in-memory repositories to ensure they are singletons
+session_repository_instance = ChatSessionRepository()
+message_repository_instance = ChatMessageRepository()
+
 def get_chatbot_service() -> ChatbotService:
-    session_repo = ChatSessionRepository()
-    message_repo = ChatMessageRepository()
-    return ChatbotService(session_repo, message_repo)
+    # Use the global instances for the repositories
+    return ChatbotService(session_repository_instance, message_repository_instance)
 
 
 @router.post("/session", response_model=ChatSession, status_code=status.HTTP_201_CREATED)
