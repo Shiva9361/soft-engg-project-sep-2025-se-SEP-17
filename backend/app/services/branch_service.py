@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 from ..repository.branch_repository import BranchRepository
 from ..models.branch_model import Branch, BranchCrowdData
-from ..schemas.branch_schema import BranchCreate
+from ..schemas.branch_schema import BranchCreate, BranchResponse, BranchCrowdDataResponse
 from ..enums.branch_enum import CrowdLevel
 from ..config import settings
 
@@ -172,11 +172,18 @@ class BranchService:
         return branch
 
     # getNearbyBranches(lat, lon, radius): List<Branch>
-    async def getNearbyBranches(self, lat: float, lon: float, radius: float) -> List[Branch]:
+    # FIX: The method signature must return the Pydantic model list
+    async def getNearbyBranches(self, lat: float, lon: float, radius: float) -> List[BranchResponse]:
+        
         all_branches = await self.branch_repo.findAll()
+
+        
+        # This list will store tuples of (Branch model, Calculated Metric Value) for final mapping
+        branches_with_metric: List[Tuple[Branch, float]] = []
         
         if not self.settings.GEOAPIFY_API_KEY:
-            # Fallback to simple distance calculation if API key is not available
+            # --- FALLBACK LOGIC (Haversine Distance) ---
+            
             # This is a basic Haversine distance approximation
             def haversine_distance(lat1, lon1, lat2, lon2):
                 R = 6371  # Radius of Earth in kilometers
@@ -187,19 +194,21 @@ class BranchService:
                 c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
                 return R * c
 
-            nearby_branches_with_distance = []
             for branch in all_branches:
                 distance = haversine_distance(lat, lon, branch.latitude, branch.longitude)
-                if distance <= radius: # radius is in km for fallback
-                    nearby_branches_with_distance.append((branch, distance))
+                
+                if distance <= radius: # radius is in km
+                    # Store as a tuple: (Branch Model, Distance value)
+                    branches_with_metric.append((branch, distance))
             
             # Sort by distance
-            nearby_branches_with_distance.sort(key=lambda x: x[1])
-            branches = [branch for branch, _ in nearby_branches_with_distance]
-
+            branches_with_metric.sort(key=lambda x: x[1])
+            
         else:
-            # Use Geoapify for routing and travel time
-            branches_with_travel_time = []
+            # --- API LOGIC (Geoapify Travel Time) - KEPT AS IS ---
+            
+            # Re-initialize the list for this path (this list should be branches_with_metric directly)
+            branches_with_travel_time = [] 
             
             # Prepare tasks for concurrent API calls
             tasks = []
@@ -221,22 +230,37 @@ class BranchService:
                         if travel_time_seconds is not None:
                             travel_time_minutes = travel_time_seconds / 60
                             if travel_time_minutes <= radius: # radius is in minutes for Geoapify
-                                branches_with_travel_time.append((branch, travel_time_minutes))
+                                # FIX: Store (Branch Model, Travel Time value) in the metric list
+                                branches_with_metric.append((branch, travel_time_minutes))
+                        
                 else:
                     print(f"Error fetching Geoapify data for branch {branch.branchId}: {response}")
             
             # Sort by travel time
-            branches_with_travel_time.sort(key=lambda x: x[1])
-            branches = [branch for branch, _ in branches_with_travel_time]
+            branches_with_metric.sort(key=lambda x: x[1])
 
-        # For each branch, attach the latest crowd data
-        for branch in branches:
+        # --- 3. FINAL MAPPING AND ATTACHMENT (CRITICAL STEP) ---
+        # This resolves the 'null' distance error by mapping calculated_metric_value
+        final_results: List[BranchResponse] = []
+        
+        for branch, calculated_metric_value in branches_with_metric:
+            
+            # Get latest crowd data
             latest_crowd = await self.branch_repo.getLatestCrowdData(branch.branchId)
+            
+            # 3a. Validate SQLAlchemy model -> Pydantic Response (maps DB fields)
+            branch_response = BranchResponse.model_validate(branch)
+
+            # 3b. CRUCIAL FIX: Manually set the dynamic distance field
+            branch_response.branch_distance = round(calculated_metric_value, 2)
+            
+            # 3c. Manually attach crowd data (Pydantic models need explicit validation)
             if latest_crowd:
-                branch.currentCrowd = latest_crowd  # Manual attachment
-
-        return branches
-
+                branch_response.currentCrowd = BranchCrowdDataResponse.model_validate(latest_crowd)
+            
+            final_results.append(branch_response)
+                
+        return final_results
     # getOptimalVisitTime(branchId, date): TimeSlot (MOCK)
     async def getOptimalVisitTime(self, branch_id: int, visit_date: date) -> Tuple[time, time, int]:
         """Predicts the optimal time calculation for a given date using GenAI."""

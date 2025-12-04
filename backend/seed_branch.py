@@ -33,7 +33,12 @@ def generate_branch_data(index: int) -> Branch:
     lat_offset = random.uniform(-0.05, 0.05)
     lon_offset = random.uniform(-0.05, 0.05)
     
-    branch_name = f"New Branch {index}"
+    unique_suffix = random.randint(100, 999) 
+    unique_city_part = fake.city_prefix() # e.g., 'Port' or 'New'
+    
+    # Use a combination of Faker's unique elements and a random number 
+    # to ensure uniqueness across multiple seed runs.
+    branch_name = f"Branch {unique_city_part} {chr(65 + index)} #{unique_suffix}"
     
     return Branch(
         branchName=branch_name,
