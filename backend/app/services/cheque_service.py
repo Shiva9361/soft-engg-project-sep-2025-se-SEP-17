@@ -133,6 +133,18 @@ class ChequeValidationService:
                                  "extracted_account_number": groq_account_number,
                              }
                          )
+
+                     # Verify if the extracted account number matches the requested account number
+                     if str(groq_account_number).strip() != str(request.account_number).strip():
+                         return ChequeValidationResponse(
+                             is_valid=False,
+                             message=f"Cheque validation failed: Account number mismatch. Request: {request.account_number}, Extracted: {groq_account_number}",
+                             validated_data={
+                                 "extracted_date": groq_date,
+                                 "extracted_amount": extracted_amount_float,
+                                 "extracted_account_number": groq_account_number,
+                             }
+                         )
                      
                      return ChequeValidationResponse(
                         is_valid=True,
