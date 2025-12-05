@@ -171,6 +171,25 @@ class BranchService:
 
         return branch
 
+    # getAllBranches(): List[BranchResponse]
+    async def getAllBranches(self) -> List[BranchResponse]:
+        all_branches = await self.branch_repo.findAll()
+        response_list = []
+
+        for branch in all_branches:
+            # Attach latest crowd data
+            latest_crowd = await self.branch_repo.getLatestCrowdData(branch.branchId)
+            
+            # Validate SQLAlchemy model -> Pydantic Response
+            branch_response = BranchResponse.model_validate(branch)
+            
+            if latest_crowd:
+                branch_response.currentCrowd = BranchCrowdDataResponse.model_validate(latest_crowd)
+            
+            response_list.append(branch_response)
+            
+        return response_list
+
     # getNearbyBranches(lat, lon, radius): List<Branch>
     # FIX: The method signature must return the Pydantic model list
     async def getNearbyBranches(self, lat: float, lon: float, radius: float) -> List[BranchResponse]:

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Query
+from fastapi import APIRouter, Depends, status, Query, HTTPException
 from typing import List, Dict
 from datetime import date, time
 
@@ -8,12 +8,28 @@ from ..dependencies import get_branch_service, get_crowd_prediction_service
 from ..services.branch_service import BranchService, CrowdPredictionService
 from .users import get_current_user
 from ..enums.branch_enum import CrowdLevel
+from ..enums.user_enum import UserRole
 
 router = APIRouter(
     prefix="/branches",
     tags=["Branch Management & Location"],
     dependencies=[Depends(get_current_user)] # Requires authentication
 )
+
+# --- 0. GET: Get All Branches (Employee/Admin Only) ---
+@router.get("/", response_model=List[branch_schema.BranchResponse])
+async def get_all_branches(
+    branch_service: BranchService = Depends(get_branch_service),
+    current_user: User = Depends(get_current_user)
+):
+    """(C: BranchService.getAllBranches) Retrieves a list of all branches (Requires Employee/Admin role)."""
+    # RBAC Check
+    if current_user.role not in [UserRole.EMPLOYEE, UserRole.BRANCH_OFFICER, UserRole.ADMIN]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Requires Employee or Admin privileges."
+        )
+    return await branch_service.getAllBranches()
 
 # --- 1. GET: Find Nearby Branches (Main Map View) ---
 @router.get("/nearby", response_model=List[branch_schema.BranchResponse])
