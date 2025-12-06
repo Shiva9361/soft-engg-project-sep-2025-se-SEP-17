@@ -35,6 +35,8 @@ from .services.cashflow_service import CashFlowForecastingService
 
 from .services.activity_log_service import ActivityLogService
 
+from .repository.leave_req_repository import LeaveRepository
+
 # --- Dependency Resolvers ---
 
 
@@ -226,3 +228,9 @@ def get_activity_log_service(
         get_activity_log_repository)
 ) -> ActivityLogService:
     return ActivityLogService(activity_log_repo)
+
+
+def get_leave_repo(db: AsyncSession = Depends(get_db)) -> LeaveRepository:
+    """Provides a LeaveRepository instance with an active DB session."""
+    # It instantiates the LeaveRepository, passing the active DB session (db) to its constructor.
+    return LeaveRepository(db)

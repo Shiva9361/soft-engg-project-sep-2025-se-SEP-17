@@ -17,6 +17,7 @@ class UserBase(BaseModel):
     username: str = Field(..., example="john.doe")
     email: str = Field(..., example="john.doe@bank.com")
     role: UserRole = Field(UserRole.CUSTOMER)
+    status: Optional[str] = Field(None)
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8)
