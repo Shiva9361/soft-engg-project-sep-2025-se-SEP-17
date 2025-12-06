@@ -33,3 +33,15 @@ class DashboardResponse(BaseModel):
     
     # Optional: Primary account details (useful for display)
     primaryAccount: Optional[AccountResponse]
+
+
+class TaskItem(BaseModel):
+    """Represents a single task item for the dashboard view."""
+    task_id: str
+    title: str
+    description: str
+    count: int
+    priority: str
+
+class EmployeeTasksResponse(BaseModel):
+    tasks: List[TaskItem]

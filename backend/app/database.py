@@ -50,6 +50,6 @@ async def db_warmup():
         # Optional: wait a bit and retry if this is an intermittent issue
         # await asyncio.sleep(5)
 
-from app.models import user_model, account_model, transaction_model, loan_model, branch_model,admin_model, cheque_model, cashflow_model
+from app.models import user_model, account_model, transaction_model, loan_model, branch_model,admin_model, cheque_model, cashflow_model, leavereq_model
 
 

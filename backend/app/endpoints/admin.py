@@ -1,7 +1,8 @@
 # app/routers/admin.py (FIXED ENDPOINT)
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from typing import Optional, List
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
+from sqlalchemy.ext.asyncio import AsyncSession
 # Import fixed schemas
 from ..schemas.admin_schema import (
     DashboardMetricsResponse, # Use the Pydantic model directly
@@ -11,13 +12,15 @@ from ..schemas.admin_schema import (
     DateRange
 )
 from ..services.admin_service import AdminService
-from ..dependencies import get_admin_service, get_user_service
+from ..dependencies import get_admin_service, get_user_service, get_db
 from ..models.admin_model import ActivityLog
 from .users import get_current_admin # Ensure this dependency is available
+from ..models.leavereq_model import LeaveRequest
 
 from ..enums.user_enum import UserRole
 from ..schemas.user_schema import UserCreate, UserResponse, UserUpdate
 from ..services.user_service import UserService
+from sqlalchemy.future import select
 
 router = APIRouter(
     prefix="/admin", 
@@ -91,10 +94,47 @@ async def add_new_employee(
 @router.get("/list", response_model=List[UserResponse])
 async def get_employee_list(
     skip: int = 0, limit: int = 100,
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
+    db: AsyncSession = Depends(get_db)
 ):
     """Retrieves a list of all staff members (Admin, Employee, Branch Officer) for management view."""
-    return await user_service.get_employees(skip=skip, limit=limit)
+    employees = await user_service.get_employees(skip=skip, limit=limit)
+    # return employees
+
+    if not employees:
+        return []
+
+    # 2. Get today's date (timezone-aware comparison is best, but using naive date for simplicity here)
+    today_date = date.today()
+
+    # 3. Query the database for today's approved or pending leave requests
+    # Query: Select all leave requests where today's date falls between start_date and end_date (inclusive)
+    leave_query = select(LeaveRequest.employee_id).filter(
+        LeaveRequest.start_date <= today_date,
+        LeaveRequest.end_date >= today_date,
+    )
+    
+    # Execute the query and get a set of employee IDs on leave today
+    result = await db.execute(leave_query)
+    employees_on_leave_ids = {row[0] for row in result.all()}
+    
+    # 4. Modify the status in the Pydantic response data
+    updated_employees_list = []
+    
+    for employee in employees:
+        # Check if the employee's ID is in the set of IDs on leave
+        if employee.userId in employees_on_leave_ids:
+            # Modify the status field (assuming UserResponse has a 'status' or similar field)
+            # NOTE: You may need to adapt 'status' based on the actual field name in UserResponse.
+            employee.status = "Inactive"
+        else:
+            employee.status = "Active" 
+
+            
+        updated_employees_list.append(employee)
+        
+    return updated_employees_list
+
 
 # --- 3. PATCH: Update Employee Status/Details ('Active' / 'On Leave') ---
 @router.patch("/{user_id}", response_model=UserResponse)
