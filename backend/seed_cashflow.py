@@ -23,34 +23,46 @@ async def seed_cashflow():
 
     # 2. Insert Data
     async with AsyncSessionLocal() as session:
-        # Check if data exists
-        # For simplicity in this dev script, we might clear old data for this branch
-        # But create_all is safe.
+        print("Fetching existing branches...")
+        from sqlalchemy import select
+        from app.models.branch_model import Branch
         
-        print("Generating data for BR-001...")
+        result = await session.execute(select(Branch))
+        branches = result.scalars().all()
+        
+        if not branches:
+            print("No branches found! Please run seed_branch.py first.")
+            return
+
+        print(f"Found {len(branches)} branches. Generating cash flow data for each...")
+        
         today = date.today()
         data_to_insert = []
         
-        balance = 100000.0
-        # Generate 90 days of history
-        for i in range(90):
-            d = today - timedelta(days=90 - i)
-            inflow = random.uniform(5000, 20000)
-            outflow = random.uniform(3000, 18000)
-            balance += inflow - outflow
+        for branch in branches:
+            branch_id_str = str(branch.branchId)
+            print(f"  - Generating data for Branch ID: {branch_id_str} ({branch.branchName})")
             
-            data_to_insert.append(CashFlow(
-                dataId=str(uuid.uuid4()),
-                branchId="BR-001",
-                date=d,
-                cashInflow=round(inflow, 2),
-                cashOutflow=round(outflow, 2),
-                closingBalance=round(balance, 2)
-            ))
+            balance = 100000.0
+            # Generate 90 days of history
+            for i in range(90):
+                d = today - timedelta(days=90 - i)
+                inflow = random.uniform(5000, 20000)
+                outflow = random.uniform(3000, 18000)
+                balance += inflow - outflow
+                
+                data_to_insert.append(CashFlow(
+                    dataId=str(uuid.uuid4()),
+                    branchId=branch_id_str,
+                    date=d,
+                    cashInflow=round(inflow, 2),
+                    cashOutflow=round(outflow, 2),
+                    closingBalance=round(balance, 2)
+                ))
             
         session.add_all(data_to_insert)
         await session.commit()
-        print(f"Inserted {len(data_to_insert)} records.")
+        print(f"✅ Inserted {len(data_to_insert)} records across {len(branches)} branches.")
 
 if __name__ == "__main__":
     asyncio.run(seed_cashflow())
