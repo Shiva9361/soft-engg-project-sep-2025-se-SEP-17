@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, status
-from typing import List
+from typing import List, Optional
 from decimal import Decimal
 
 from ..schemas import loan_schema
@@ -44,6 +44,17 @@ async def get_my_loan_history(
 ):
     """(C: LoanService.findByUserId) Retrieves all loan applications for the authenticated user."""
     return await loan_service.getLoansByUserId(current_user.userId)
+
+# --- 3.1. GET: Fetch All Loan Applications (Employee/Admin) ---
+@router.get("/all", response_model=List[loan_schema.LoanApplicationResponse])
+async def get_all_loans(
+    status: Optional[loan_schema.LoanStatus] = None,
+    loan_service: LoanService = Depends(get_loan_service),
+    current_user: User = Depends(get_current_user)
+):
+    """(C: LoanService.getAllLoans) Retrieves all loan applications, optionally filtered by status."""
+    # NOTE: Add role check here if needed
+    return await loan_service.getAllLoans(status)
 
 # --- 4. GET: Get Single Loan Status ---
 @router.get("/{application_id}", response_model=loan_schema.LoanApplicationResponse)

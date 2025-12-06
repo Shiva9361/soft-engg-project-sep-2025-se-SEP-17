@@ -21,11 +21,13 @@ class LoanRepository:
         await self.db.refresh(loan)
         return loan
     
-    async def get_all_loans(self) -> List[LoanApplication]:
-        """Fetches all user records from the database."""
-        result = await self.db.execute(
-            select(LoanApplication)
-        )
+    async def get_all_loans(self, status: Optional[LoanStatus] = None) -> List[LoanApplication]:
+        """Fetches all user records from the database, optionally filtered by status."""
+        query = select(LoanApplication)
+        if status:
+            query = query.filter(LoanApplication.status == status)
+        
+        result = await self.db.execute(query)
         return result.scalars().all()
 
     # findById(id): LoanApplication

@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from typing import List
+from typing import List, Optional
 from datetime import datetime, timezone
 from decimal import Decimal
 
@@ -268,3 +268,8 @@ class LoanService:
     async def getLoansByUserId(self, user_id: int) -> List[LoanApplication]:
         """Supports the 'Recent Loan Applications' section on the dashboard."""
         return await self.loan_repo.findByUserId(user_id)
+
+    # getAllLoans(status): List[LoanApplication]
+    async def getAllLoans(self, status: Optional[LoanStatus] = None) -> List[LoanApplication]:
+        """Retrieves all loan applications, optionally filtered by status."""
+        return await self.loan_repo.get_all_loans(status)
