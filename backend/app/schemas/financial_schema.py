@@ -33,19 +33,31 @@ class SpendingAnalysis(BaseModel):
     categoryBreakdown: Dict[str, Decimal]
     trends: List[str] = []
     anomalies: List[str] = []
+    isNewCustomer: bool = False
 
 
 class PersonalizedTipsResponse(BaseModel):
     tips: List[FinancialTip]
     total: int = Field(..., ge=0)
+    isNewCustomer: bool = False
 
 
 class SavingSuggestionsResponse(BaseModel):
     suggestions: List[str]
+    isNewCustomer: bool = False
 
 
 class InvestmentRecommendationsResponse(BaseModel):
     recommendations: List[str]
+    isNewCustomer: bool = False
+
+
+class FinancialHealthScoreResponse(BaseModel):
+    score: int = Field(..., ge=0, le=100, description="Financial Health Score (0-100)")
+    status: str = Field(..., description="Health status (e.g., Excellent, Good, Fair, Needs Improvement)")
+    factors: List[str] = Field(description="Key factors influencing the score")
+    isNewCustomer: bool = False
+    generatedAt: datetime
 
 
 class SpendingAnalysisRequest(BaseModel):

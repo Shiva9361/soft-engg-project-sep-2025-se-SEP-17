@@ -9,6 +9,7 @@ from ..schemas.financial_schema import (
     SavingSuggestionsResponse,
     InvestmentRecommendationsResponse,
     SpendingAnalysisRequest,
+    FinancialHealthScoreResponse,
 )
 from .users import get_current_user
 from ..models.user_model import User
@@ -29,7 +30,7 @@ def get_financial_service() -> FinancialAdvisoryService:
 @router.get(
     "/tips",
     response_model=PersonalizedTipsResponse,
-    summary="Get personalized financial tips (dummy data)"
+    summary="Get personalized financial tips "
 )
 async def get_personalized_tips(
     current_user: User = Depends(get_current_user),
@@ -69,7 +70,7 @@ async def get_saving_suggestions(
 @router.get(
     "/investment-recommendations",
     response_model=InvestmentRecommendationsResponse,
-    summary="Get investment recommendations based on risk profile (dummy data)"
+    summary="Get investment recommendations based on risk profile"
 )
 async def get_investment_recommendations(
     riskProfile: str = Query(
@@ -78,3 +79,15 @@ async def get_investment_recommendations(
     service: FinancialAdvisoryService = Depends(get_financial_service),
 ):
     return await service.getInvestmentRecommendations(current_user.userId, riskProfile)
+
+
+@router.get(
+    "/health-score",
+    response_model=FinancialHealthScoreResponse,
+    summary="Get financial health score"
+)
+async def get_financial_health_score(
+    current_user: User = Depends(get_current_user),
+    service: FinancialAdvisoryService = Depends(get_financial_service),
+):
+    return await service.calculateFinancialHealthScore(current_user.userId)
