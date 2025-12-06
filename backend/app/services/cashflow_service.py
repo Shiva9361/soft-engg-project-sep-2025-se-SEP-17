@@ -13,6 +13,26 @@ from ..repository.cashflow_repository import CashFlowRepository
 from ..schemas.cashflow_schema import CashFlowData, CashFlowForecast
 from ..config import settings
 
+# --- MONKEYPATCH START ---
+# Fix for "unexpected keyword argument 'reasoning_format'"
+# langchain-groq v0.2.0+ passes 'reasoning_format' which groq<0.11.0 doesn't support.
+try:
+    import groq.resources.chat.completions
+    original_create = groq.resources.chat.completions.AsyncCompletions.create
+
+    async def safe_create(self, *args, **kwargs):
+        if 'reasoning_format' in kwargs:
+            del kwargs['reasoning_format']
+        return await original_create(self, *args, **kwargs)
+
+    groq.resources.chat.completions.AsyncCompletions.create = safe_create
+    print("Applied monkeypatch for groq.AsyncCompletions.create")
+except ImportError:
+    pass
+except Exception as e:
+    print(f"Failed to apply monkeypatch: {e}")
+# --- MONKEYPATCH END ---
+
 
 class HighDemandPeriodsPydantic(BaseModel):
     high_demand_dates: List[date] = Field(description="A list of dates with expected high cash demand")
@@ -40,33 +60,33 @@ class CashFlowForecastingService:
 
     async def getHistoricalData(self, branchId: str, start: date, end: date) -> List[CashFlowData]:
         """Fetches historical data from Alpha Vantage for a given stock symbol (used as a proxy for branchId)."""
-        if not self.alpha_vantage_key:
-            return await self.cashflow_repository.findByBranch(branchId, start, end)
+        # if not self.alpha_vantage_key:
+        #     return await self.cashflow_repository.findByBranch(branchId, start, end)
 
-        ts = TimeSeries(key=self.alpha_vantage_key, output_format='pandas')
-        try:
-            data, _ = await ts.get_daily_adjusted(symbol=branchId, outputsize='full')
-            await ts.close()
+        # ts = TimeSeries(key=self.alpha_vantage_key, output_format='pandas')
+        # try:
+        #     data, _ = await ts.get_daily_adjusted(symbol=branchId, outputsize='full')
+        #     await ts.close()
             
-            # Convert the data to the CashFlowData schema
-            cashflow_data = []
-            for index, row in data.iterrows():
-                current_date = index.date()
-                if start <= current_date <= end:
-                    cashflow_data.append(
-                        CashFlowData(
-                            dataId=str(uuid.uuid4()),
-                            branchId=branchId,
-                            date=current_date,
-                            cashInflow=row['1. open'],
-                            cashOutflow=row['4. close'],
-                            closingBalance=row['5. adjusted close'],
-                        )
-                    )
-            return cashflow_data
-        except Exception as e:
-            print(f"Error fetching data from Alpha Vantage: {e}")
-            return await self.cashflow_repository.findByBranch(branchId, start, end)
+        #     # Convert the data to the CashFlowData schema
+        #     cashflow_data = []
+        #     for index, row in data.iterrows():
+        #         current_date = index.date()
+        #         if start <= current_date <= end:
+        #             cashflow_data.append(
+        #                 CashFlowData(
+        #                     dataId=str(uuid.uuid4()),
+        #                     branchId=branchId,
+        #                     date=current_date,
+        #                     cashInflow=row['1. open'],
+        #                     cashOutflow=row['4. close'],
+        #                     closingBalance=row['5. adjusted close'],
+        #                 )
+        #             )
+        #     return cashflow_data
+        # except Exception as e:
+        #     print(f"Error fetching data from Alpha Vantage: {e}")
+        return await self.cashflow_repository.findByBranch(branchId, start, end)
 
     async def identifyHighDemandPeriods(self, branchId: str) -> List[date]:
         today = date.today()
