@@ -57,7 +57,7 @@
                         <i class="bi bi-lock text-muted"></i>
                       </span>
                       <input
-                        type="password"
+                        :type="showPassword ? 'text' : 'password'"
                         class="form-control border-start-0 ps-0"
                         placeholder="Enter your password"
                         v-model="password"
@@ -67,18 +67,6 @@
                         <i :class="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" class="text-muted"></i>
                       </span>
                     </div>
-                  </div>
-                  <!-- Remember / Forgot -->
-                  <div class="d-flex justify-content-between align-items-center mb-4">
-                    <div class="form-check">
-                      <input class="form-check-input" type="checkbox" id="rememberMe" v-model="rememberMe" />
-                      <label class="form-check-label small text-muted" for="rememberMe">
-                        Remember me
-                      </label>
-                    </div>
-                    <a href="#" class="text-decoration-none text-primary fw-medium small">
-                      Forgot password?
-                    </a>
                   </div>
                   <!-- Error message -->
                   <p v-if="errorMsg" class="text-danger mb-3">{{ errorMsg }}</p>

@@ -164,12 +164,28 @@ export default {
         throw new Error(`Failed to fetch recent transactions. Status: ${res.status}`);
       }
 
-      this.recentTransactions = await res.json();
+      const data = await res.json();
+      this.recentTransactions = data.map(tx => ({
+        ...tx,
+        icon: this.getIconForCategory(tx.category || tx.type)
+      }));
       console.log("Recent Transactions:", this.recentTransactions);
 
     } catch (err) {
       console.error("Error fetching recent transactions:", err);
     }
+  },
+
+  getIconForCategory(category) {
+      const cat = (category || '').toLowerCase();
+      if (cat.includes('loan')) return 'bi bi-cash-coin';
+      if (cat.includes('salary')) return 'bi bi-briefcase';
+      if (cat.includes('food') || cat.includes('groceries')) return 'bi bi-cart';
+      if (cat.includes('transport')) return 'bi bi-car-front';
+      if (cat.includes('transfer')) return 'bi bi-arrow-left-right';
+      if (cat.includes('deposit')) return 'bi bi-piggy-bank';
+      if (cat.includes('withdrawal')) return 'bi bi-wallet2';
+      return 'bi bi-receipt'; // Default
   },
 
     async fetchAccountOverview() {
