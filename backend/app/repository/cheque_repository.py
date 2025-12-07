@@ -26,10 +26,20 @@ class ChequeRepository:
         result = await self.db.execute(select(ChequeRequest).filter(ChequeRequest.id == request_id))
         return result.scalar_one_or_none()
 
-    async def update_status(self, request_id: int, status: ChequeStatus) -> Optional[ChequeRequest]:
+    async def update_status(self, request_id: int, status: ChequeStatus, message: Optional[str] = None) -> Optional[ChequeRequest]:
         request = await self.get_request_by_id(request_id)
         if request:
             request.status = status
+            if message:
+                request.employee_message = message
             await self.db.commit()
             await self.db.refresh(request)
         return request
+
+    async def get_processed_requests_by_status(self, statuses: List[ChequeStatus]) -> List[ChequeRequest]:
+        result = await self.db.execute(select(ChequeRequest).filter(ChequeRequest.status.in_(statuses)))
+        return result.scalars().all()
+
+    async def get_requests_by_user_id(self, user_id: int) -> List[ChequeRequest]:
+        result = await self.db.execute(select(ChequeRequest).filter(ChequeRequest.user_id == user_id).order_by(ChequeRequest.created_at.desc()))
+        return result.scalars().all()

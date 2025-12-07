@@ -1,4 +1,8 @@
-from ..schemas.cheque_schema import ChequeValidationRequest, ChequeValidationResponse
+from ..schemas.cheque_schema import ChequeValidationRequest, ChequeValidationResponse, ChequeSubmitResponse, ChequeRequestResponse
+from typing import Optional, List
+from ..enums.cheque_enum import ChequeStatus
+from ..repository.cheque_repository import ChequeRepository
+from fastapi import HTTPException, status
 import pytesseract
 from PIL import Image
 import re
@@ -13,8 +17,8 @@ class ChequeValidationService:
     Service for validating cheques using OCR and Groq Vision AI.
     """
 
-    def __init__(self, cheque_repository=None):
-        self.cheque_repository = cheque_repository
+    def __init__(self, repo: ChequeRepository):
+        self.repo = repo
 
     async def validate_cheque(self, request: ChequeValidationRequest) -> ChequeValidationResponse:
         """
@@ -28,33 +32,33 @@ class ChequeValidationService:
 
             # Use pytesseract to do OCR on the image
             # OCR logic commented out as per request to rely on Groq Vision AI
-            """
-            extracted_text = pytesseract.image_to_string(image)
+            # """
+            # extracted_text = pytesseract.image_to_string(image)
 
-            # Use regex to find date, amount, and account number
-            date_pattern = r'\d{2}/\d{2}/\d{4}'
-            amount_pattern = r'\d+\.\d{2}'
-            account_pattern = r'\b\d{9,18}\b'
+            # # Use regex to find date, amount, and account number
+            # date_pattern = r'\d{2}/\d{2}/\d{4}'
+            # amount_pattern = r'\d+\.\d{2}'
+            # account_pattern = r'\b\d{9,18}\b'
 
-            date_match = re.search(date_pattern, extracted_text)
-            amount_match = re.search(amount_pattern, extracted_text)
-            account_match = re.search(account_pattern, extracted_text)
+            # date_match = re.search(date_pattern, extracted_text)
+            # amount_match = re.search(amount_pattern, extracted_text)
+            # account_match = re.search(account_pattern, extracted_text)
 
-            date = date_match.group(0) if date_match else None
-            amount = float(amount_match.group(0)) if amount_match else None
-            account_number = account_match.group(0) if account_match else None
+            # date = date_match.group(0) if date_match else None
+            # amount = float(amount_match.group(0)) if amount_match else None
+            # account_number = account_match.group(0) if account_match else None
 
-            if date and amount and account_number:
-                return ChequeValidationResponse(
-                    is_valid=True,
-                    message="Cheque validation successful (OCR).",
-                    validated_data={
-                        "extracted_date": date,
-                        "extracted_amount": amount,
-                        "extracted_account_number": account_number,
-                    }
-                )
-            """
+            # if date and amount and account_number:
+            #     return ChequeValidationResponse(
+            #         is_valid=True,
+            #         message="Cheque validation successful (OCR).",
+            #         validated_data={
+            #             "extracted_date": date,
+            #             "extracted_amount": amount,
+            #             "extracted_account_number": account_number,
+            #         }
+            #     )
+            # """
             
             # Fallback to Groq Vision AI if OCR fails (or is disabled)
             print("OCR skipped/failed. Attempting fallback to Groq Vision AI...")
@@ -186,56 +190,80 @@ class ChequeValidationService:
                 validated_data={}
             )
 
-    async def submit_cheque_request(self, user_id: int, request: ChequeValidationRequest):
-        from app.models.cheque_model import ChequeRequest
-        from app.enums.cheque_enum import ChequeStatus
-
-        # Run automated validation first
-        validation_response = await self.validate_cheque(request)
-        print(f"DEBUG: validation_response type: {type(validation_response)}")
-        print(f"DEBUG: validation_response: {validation_response}")
+    async def submit_cheque_request(self, user_id: int, request: ChequeValidationRequest) -> ChequeSubmitResponse:
+        """
+        Submits a cheque validation request to the database.
+        """
+        # First, validate the cheque again (or rely on frontend passing valid data, but safer to re-validate)
+        # For now, we assume the user sends the same data they validated.
+        # We will store the validation result.
         
-        # Sanitize validation result to remove null bytes
-        def sanitize_dict(d):
-            if isinstance(d, dict):
-                return {k: sanitize_dict(v) for k, v in d.items()}
-            if isinstance(d, list):
-                return [sanitize_dict(v) for v in d]
-            if isinstance(d, str):
-                return d.replace("\x00", "")
-            return d
+        validation_result = await self.validate_cheque(request)
+        
+        # Create the ChequeRequest record
+        # Prepare data to store
+        data_to_store = validation_result.validated_data.copy() if validation_result.validated_data else {}
+        data_to_store['validation_message'] = validation_result.message
 
-        sanitized_result = sanitize_dict(validation_response.dict())
+        # Import locally to avoid circular import if needed, or rely on model import
+        from ..models.cheque_model import ChequeRequest
 
-        # Create request object
         new_request = ChequeRequest(
             user_id=user_id,
             amount=request.amount,
             account_number=request.account_number,
-            cheque_image_base64=request.cheque_image_base64.replace("\x00", ""),
+            cheque_image_base64=request.cheque_image_base64,
             status=ChequeStatus.PENDING,
-            automated_validation_result=sanitized_result
+            automated_validation_result=data_to_store if validation_result.is_valid else None
         )
         
-        try:
-            created_request = await self.cheque_repository.create_request(new_request)
-            print(f"DEBUG: created_request type: {type(created_request)}")
-            print(f"DEBUG: created_request: {created_request}")
-            return created_request
-        except Exception as e:
-            print(f"ERROR saving cheque request: {e}")
-            import traceback
-            traceback.print_exc()
-            raise e
+        created_request = await self.repo.create_request(new_request)
+        
+        return ChequeSubmitResponse(
+            message="Cheque submitted successfully for approval.",
+            request_id=created_request.id,
+            status=created_request.status
+        )
 
-    async def get_pending_requests(self):
-        return await self.cheque_repository.get_pending_requests()
+    async def get_pending_requests(self) -> list[ChequeRequestResponse]:
+        """
+        Retrieves all pending cheque requests.
+        """
+        requests = await self.repo.get_pending_requests()
+        return requests
 
-    async def approve_cheque_request(self, request_id: int):
-        from app.enums.cheque_enum import ChequeStatus
-        return await self.cheque_repository.update_status(request_id, ChequeStatus.APPROVED)
+    async def get_processed_requests(self) -> list[ChequeRequestResponse]:
+        """
+        Retrieves all processed (approved or rejected) cheque requests for employees.
+        """
+        requests = await self.repo.get_processed_requests_by_status([ChequeStatus.APPROVED, ChequeStatus.REJECTED])
+        return requests
 
-    async def reject_cheque_request(self, request_id: int):
-        from app.enums.cheque_enum import ChequeStatus
-        return await self.cheque_repository.update_status(request_id, ChequeStatus.REJECTED)
+    async def approve_cheque_request(self, request_id: int, message: Optional[str] = None) -> dict:
+        """
+        Approves a cheque request and optionally stores an employee note.
+        """
+        cheque_request = await self.repo.update_status(request_id, ChequeStatus.APPROVED, message)
 
+        if not cheque_request:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cheque request not found")
+
+        return {"message": "Cheque request approved successfully"}
+
+    async def reject_cheque_request(self, request_id: int, message: str) -> dict:
+        """
+        Rejects a cheque request and stores a required employee note.
+        """
+        cheque_request = await self.repo.update_status(request_id, ChequeStatus.REJECTED, message)
+
+        if not cheque_request:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cheque request not found")
+
+        return {"message": "Cheque request rejected successfully"}
+
+    async def get_my_cheque_requests(self, user_id: int) -> list[ChequeRequestResponse]:
+        """
+        Retrieves all cheque requests for a specific user.
+        """
+        requests = await self.repo.get_requests_by_user_id(user_id)
+        return requests

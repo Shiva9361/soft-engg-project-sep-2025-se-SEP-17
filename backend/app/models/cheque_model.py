@@ -1,4 +1,5 @@
 from sqlalchemy import Column, Integer, String, Float, Enum as SQLEnum, DateTime, ForeignKey, JSON
+from typing import Optional
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from app.database import Base
@@ -17,6 +18,7 @@ class ChequeRequest(Base):
     cheque_image_base64: Mapped[str] = mapped_column(String, nullable=False)
     status: Mapped[ChequeStatus] = mapped_column(SQLEnum(ChequeStatus), default=ChequeStatus.PENDING)
     automated_validation_result: Mapped[dict] = mapped_column(JSON, nullable=True)
+    employee_message: Mapped[Optional[str]] = mapped_column(String, nullable=True)  # Message from employee (approval/rejection note)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=naive_utcnow)
 
     # Relationship to User
