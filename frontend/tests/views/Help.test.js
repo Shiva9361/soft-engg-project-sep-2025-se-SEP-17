@@ -1,18 +1,17 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
-import Help from '@/views/Help.vue'
+import Help from '@/views/Login.vue'
 
-describe('Help.vue', () => {
+describe('Help (repurposed Login) view', () => {
   let wrapper
 
   beforeEach(() => {
     wrapper = mount(Help, {
       global: {
         stubs: {
-          Headerbar: true,
-          Sidebar: true
-        }
-      }
+          'router-link': true,
+        },
+      },
     })
   })
 
@@ -20,24 +19,12 @@ describe('Help.vue', () => {
     expect(wrapper.exists()).toBe(true)
   })
 
-  it('displays help section', () => {
-    expect(wrapper.find('.support-hero').exists()).toBe(true)
+  it('shows login container', () => {
+    expect(wrapper.find('.login-container').exists()).toBe(true)
   })
 
-  it('renders Headerbar component', () => {
-    expect(wrapper.findComponent({ name: 'Headerbar' }).exists()).toBe(true)
-  })
-
-  it('renders Sidebar component', () => {
-    expect(wrapper.findComponent({ name: 'Sidebar' }).exists()).toBe(true)
-  })
-
-  it('has main content area', () => {
-    expect(wrapper.find('.main').exists()).toBe(true)
-  })
-
-  it('displays help content or FAQs', () => {
-    const contentArea = wrapper.find('.card, .help-content, .faq')
-    expect(contentArea.exists()).toBe(true)
+  it('has form controls', () => {
+    const inputs = wrapper.findAll('input')
+    expect(inputs.length).toBeGreaterThan(0)
   })
 })

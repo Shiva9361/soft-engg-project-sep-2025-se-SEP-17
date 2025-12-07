@@ -16,12 +16,14 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi import status, HTTPException
 
 from app.main import app
-from app.dependencies import get_user_service, get_auth_service
+from app.dependencies import get_user_service, get_auth_service, get_account_service
 from app.endpoints.users import get_current_user
 from app.models.user_model import User
 from app.enums.user_enum import UserRole
 from app.services.user_service import UserService
 from app.services.auth_service import AuthenticationService
+from app.services.account_service import AccountService
+from app.schemas.user_schema import UserResponse
 
 
 # ---------------------------------------------------------------------------
@@ -30,14 +32,14 @@ from app.services.auth_service import AuthenticationService
 
 def mock_user_response(user_id: int, username: str = "testuser", email: str = "test@example.com",
                        role: str = "CUSTOMER"):
-    return {
-        "userId": user_id,
-        "username": username,
-        "email": email,
-        "role": role,
-        "createdAt": datetime.now(),
-        "lastLogin": None
-    }
+    return UserResponse(
+        userId=user_id,
+        username=username,
+        email=email,
+        role=UserRole[role] if isinstance(role, str) else role,
+        createdAt=datetime.now(),
+        lastLogin=None
+    )
 
 
 def mock_auth_token_response(access_token: str = "access_token_123", refresh_token: str = "refresh_token_456",
@@ -66,6 +68,13 @@ def mock_auth_service():
     svc = MagicMock(spec=AuthenticationService)
     svc.login = AsyncMock()
     svc.refresh = AsyncMock()
+    return svc
+
+
+@pytest.fixture
+def mock_account_service():
+    svc = MagicMock(spec=AccountService)
+    svc.createAccount = AsyncMock()
     return svc
 
 
@@ -168,9 +177,10 @@ async def test_refresh_token_invalid(client, mock_auth_service):
 # ---------------------------------------------------------------------------
 
 @pytest.mark.anyio
-async def test_create_user_success(client, mock_user_service):
+async def test_create_user_success(client, mock_user_service, mock_account_service):
     """Test successful user registration."""
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
+    app.dependency_overrides[get_account_service] = lambda: mock_account_service
     
     mock_user_service.createUser.return_value = mock_user_response(
         10, "newuser", "newuser@example.com"
@@ -194,9 +204,10 @@ async def test_create_user_success(client, mock_user_service):
 
 
 @pytest.mark.anyio
-async def test_create_user_duplicate_email(client, mock_user_service):
+async def test_create_user_duplicate_email(client, mock_user_service, mock_account_service):
     """Test user registration with duplicate email returns 400."""
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
+    app.dependency_overrides[get_account_service] = lambda: mock_account_service
     
     mock_user_service.createUser.side_effect = HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
@@ -216,9 +227,10 @@ async def test_create_user_duplicate_email(client, mock_user_service):
 
 
 @pytest.mark.anyio
-async def test_create_user_invalid_password(client, mock_user_service):
+async def test_create_user_invalid_password(client, mock_user_service, mock_account_service):
     """Test user registration with short password returns 422."""
     app.dependency_overrides[get_user_service] = lambda: mock_user_service
+    app.dependency_overrides[get_account_service] = lambda: mock_account_service
     
     resp = await client.post("/users", json={
         "username": "testuser",

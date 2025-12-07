@@ -137,7 +137,8 @@ async def test_find_nearby(branch_repo, db_session):
     # Find branches within 5km of (19.0760, 72.8777)
     nearby = await branch_repo.findNearby(19.0760, 72.8777, 5.0)
     
-    names = [b.branchName for b in nearby]
+    # Extract branch names from tuples (branch, distance)
+    names = [b[0].branchName for b in nearby]
     assert "Close" in names
     assert "Far" not in names
 

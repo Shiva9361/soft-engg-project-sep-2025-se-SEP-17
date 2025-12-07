@@ -131,7 +131,7 @@ async def test_get_nearby_branches_success(client, mock_branch_service):
         mock_branch_response(2, "Branch B", distance=3.5)
     ]
     
-    resp = await client.get("/branches/nearby?latitude=12.9716&longitude=77.5946&radius_km=5.0")
+    resp = await client.get("/branches/nearby?lat=12.9716&lon=77.5946&radius=5.0")
     
     assert resp.status_code == status.HTTP_200_OK
     data = resp.json()
@@ -151,7 +151,7 @@ async def test_get_nearby_branches_empty_result(client, mock_branch_service):
     
     mock_branch_service.getNearbyBranches.return_value = []
     
-    resp = await client.get("/branches/nearby?latitude=0.0&longitude=0.0&radius_km=1.0")
+    resp = await client.get("/branches/nearby?lat=0.0&lon=0.0&radius=1.0")
     
     assert resp.status_code == status.HTTP_200_OK
     data = resp.json()
@@ -168,7 +168,7 @@ async def test_get_nearby_branches_with_default_radius(client, mock_branch_servi
     
     mock_branch_service.getNearbyBranches.return_value = [mock_branch_response(1)]
     
-    resp = await client.get("/branches/nearby?latitude=12.9716&longitude=77.5946")
+    resp = await client.get("/branches/nearby?lat=12.9716&lon=77.5946")
     
     assert resp.status_code == status.HTTP_200_OK
     mock_branch_service.getNearbyBranches.assert_called_once_with(12.9716, 77.5946, 5.0)

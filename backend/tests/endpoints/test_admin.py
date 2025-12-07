@@ -21,6 +21,7 @@ from app.models.user_model import User
 from app.enums.user_enum import UserRole
 from app.services.admin_service import AdminService
 from app.services.user_service import UserService
+from app.schemas.user_schema import UserResponse
 
 
 # ---------------------------------------------------------------------------
@@ -65,14 +66,14 @@ def mock_report_response(report_type: str = "Monthly"):
 
 
 def mock_user_response(user_id: int, role: UserRole = UserRole.EMPLOYEE):
-    return {
-        "userId": user_id,
-        "username": f"user_{user_id}",
-        "email": f"user{user_id}@test.com",
-        "role": role.value,
-        "createdAt": datetime.now(),
-        "lastLogin": None
-    }
+    return UserResponse(
+        userId=user_id,
+        username=f"user_{user_id}",
+        email=f"user{user_id}@test.com",
+        role=role,
+        createdAt=datetime.now(),
+        lastLogin=None
+    )
 
 
 @pytest.fixture
@@ -414,7 +415,9 @@ async def test_update_employee_success(client, mock_user_service_admin):
     app.dependency_overrides[get_current_admin] = override_get_current_admin(MOCK_ADMIN)
     
     updated_user = mock_user_response(5, UserRole.EMPLOYEE)
-    updated_user["username"] = "updated_name"
+    updated_user_dict = updated_user.model_dump()
+    updated_user_dict["username"] = "updated_name"
+    updated_user = UserResponse(**updated_user_dict)
     mock_user_service_admin.updateUser.return_value = updated_user
     
     resp = await client.patch("/admin/5", json={"username": "updated_name"})

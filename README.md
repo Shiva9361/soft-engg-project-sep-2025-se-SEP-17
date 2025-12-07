@@ -102,6 +102,17 @@ npm run test:coverage
 - Runs frontend tests on Node.js 18 & 20
 - Triggers on all branches for `push` and `pull_request`
 
+### Known Skipped Tests (documented in CI)
+- Backend:
+	- `backend/tests/services/test_cashflow_service.py` – skips ChatGroq-dependent cashflow forecasting that requires external Groq client.
+	- `backend/tests/services/test_chatbot_service.py` – skips ChatGroq-dependent chatbot flows requiring external Groq client.
+	- `backend/tests/services/test_cheque_service.py` – skips Groq Vision-dependent cheque validation requiring external Groq client.
+	- `backend/tests/services/test_financial_service.py` – skips ChatGroq-dependent financial advisory flows requiring external Groq client.
+	- `backend/tests/services/test_loan_service.py` – skips ChatGroq-dependent loan eligibility/risk scoring requiring external Groq client.
+- Frontend:
+	- `tests/views/BranchMap.test.js` – skipped because Leaflet icon assets require browser-specific handling not available in jsdom.
+	- `tests/views/TransferMoney.test.js` – placeholder suite, intentionally skipped until feature implementation.
+
 To verify CI on GitHub:
 1. Push your changes to any branch
 2. Open the repository → Actions tab
