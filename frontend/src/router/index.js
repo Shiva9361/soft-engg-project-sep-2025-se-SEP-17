@@ -1,80 +1,77 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
-import Customerdashboard from '@/views/Customerdashboard.vue'
-import Headerbar from '@/components/Headerbar.vue'
-import Sidebar from '@/components/Sidebar.vue'
-import Cheque from '@/views/Cheque.vue'
-import LoanAssistance from '@/views/LoanAssistance.vue'
-import PersonalizeTips from '@/views/PersonalizeTips.vue'
-import BranchMap from '@/views/BranchMap.vue'
-import ChatBot from '@/views/ChatBot.vue'
-import Help from '@/views/Help.vue'
-import TransferMoney from '@/views/TransferMoney.vue'
+import Login from '../views/Login.vue'
 
 const routes = [
   {
     path: '/',
-    name: 'home',
-    component: HomeView
+    name: 'Login',
+    component: Login
   },
   {
-    path: '/customerdashboard',
-    name: 'customerdashboard',
-    component: Customerdashboard
-    // route level code-splitting
-    // this generates a separate chunk (about.[hash].js) for this route
-    // which is lazy-loaded when the route is visited.
-    // component: function () {
-    //   return import(/* webpackChunkName: "about" */ '../views/AboutView.vue')
-    // }
+    path: '/customer/dashboard',
+    name: 'CustomerDashboard',
+    component: () => import('../views/customer/Dashboard.vue')
   },
   {
-    path:'/headerbar',
-    name:'headerbar',
-    component:Headerbar
+    path: '/customer/cheque-validation',
+    name: 'ChequeValidation',
+    component: () => import('../views/customer/ChequeValidation.vue')
   },
   {
-    path:'/sidebar',
-    name:'sidebar',
-    component:Sidebar
+    path: '/customer/loan-application',
+    name: 'LoanApplication',
+    component: () => import('../views/customer/LoanApplication.vue')
   },
   {
-    path:'/cheque',
-    name:'cheque',
-    component:Cheque
+    path: '/customer/personalized-tips',
+    name: 'PersonalizedTips',
+    component: () => import('../views/customer/PersonalizedTips.vue')
   },
   {
-    path:'/loanassistance',
-    name:'loanassistance',
-    component:LoanAssistance
+    path: '/customer/branch-map',
+    name: 'BranchMap',
+    component: () => import('../views/customer/BranchMap.vue')
   },
   {
-    path:'/personalizetips',
-    name:'personalizetips',
-    component:PersonalizeTips
+    path: '/customer/chatbot',
+    name: 'Chatbot',
+    component: () => import('../views/customer/Chatbot.vue')
   },
   {
-    path:'/branchmap',
-    name:'branchmap',
-    component:BranchMap
+    path: '/employee/dashboard',
+    name: 'EmployeeDashboard',
+    component: () => import('../views/employee/Dashboard.vue')
+  },
+  {
+    path: '/employee/cheque-validation',
+    name: 'EmployeeChequeValidation',
+    component: () => import('../views/employee/ChequeValidation.vue')
+  },
+  {
+    path: '/employee/loan-disbursement',
+    name: 'EmployeeLoanDisbursement',
+    component: () => import('../views/employee/LoanDisbursement.vue')
+  },
+  {
+    path: '/employee/cash-flow-forecast',
+    name: 'EmployeeCashFlowForecast',
+    component: () => import('../views/employee/CashFlowForecast.vue')
+  },
+  {
+    path: '/admin/dashboard',
+    name: 'AdminDashboard',
+    component: () => import('../views/admin/Dashboard.vue')
+  },
+  {
+    path: '/admin/employee-management',
+    name: 'EmployeeManagement',
+    component: () => import('../views/admin/EmployeeManagement.vue')
+  },
+  {
+    path: '/admin/reports',
+    name: 'Reports',
+    component: () => import('../views/admin/Reports.vue')
   }
-  ,
-  {
-    path:'/chatbot',
-    name:'chatbot',
-    component:ChatBot
-  },
-  {
-    path:'/help',
-    name:'help',
-    component:Help
-  },
-  {
-    path:'/transfermoney',
-    name:'transfermoney',
-    component:TransferMoney
-  }
-  
 ]
 
 const router = createRouter({
