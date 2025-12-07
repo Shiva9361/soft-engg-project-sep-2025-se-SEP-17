@@ -16,6 +16,10 @@ class AccountCreate(AccountBase):
 class AccountUpdate(BaseModel):
     status: Optional[AccountStatus] = None
     accountType: Optional[AccountType] = None
+    balance: Optional[int] = None
+    user_id: Optional[int] = None
+
+
 
 # --- Response Schema ---
 class AccountResponse(AccountBase):

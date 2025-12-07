@@ -4,10 +4,13 @@ from app import security
 from app.security import oauth2_scheme, token_manager
 from app.models.user_model import User, UserRole
 from app.schemas.user_schema import AuthToken, UserResponse, UserCreate, UserUpdate, UserLogin
-from ..dependencies import get_user_service, get_auth_service
+from ..dependencies import get_user_service, get_auth_service, get_account_service
 from ..services.user_service import UserService
 from ..services.auth_service import AuthenticationService
 from ..enums.user_enum import UserRole
+from ..schemas import account_schema
+from ..services.account_service import AccountService
+# from ..endpoints.accounts import create_account_function
 
 router = APIRouter(tags=["User Management"])
 
@@ -66,12 +69,21 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_new_user(
     user_data: UserCreate, 
-    user_service: UserService = Depends(get_user_service)
+    user_service: UserService = Depends(get_user_service),
+    account_service: AccountService = Depends(get_account_service)
 ):
     """(C: UserService.createUser) Register a new user."""
     print("Password before hashing:", user_data.password)
     print("Type:", type(user_data.password), "Length:", len(user_data.password))
-    return await user_service.createUser(user_data)
+    
+    user = await user_service.createUser(user_data)
+
+    if user.role == UserRole.CUSTOMER:
+        account_data = account_schema.AccountCreate(
+            userId=user.userId,
+        )
+        await account_service.createAccount(account_data)
+    return user
 
 @router.get("/users/{user_id}", response_model=UserResponse)
 async def get_user_by_id(

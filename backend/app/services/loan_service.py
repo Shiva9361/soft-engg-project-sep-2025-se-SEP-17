@@ -6,6 +6,7 @@ from decimal import Decimal
 from ..repository.loan_repository import LoanRepository
 from ..models.loan_model import LoanApplication
 from ..schemas.loan_schema import LoanApplicationCreate, LoanApplicationResponse, LoanEligibility
+from ..schemas.account_schema import AccountUpdate
 from ..enums.loan_enum import LoanType, LoanStatus
 from fastapi import HTTPException, status
 from typing import List
@@ -180,10 +181,12 @@ class LoanService:
     def __init__(
         self, 
         loan_repo: LoanRepository, 
+        account_repo: AccountRepository,
         eligibility_service: LoanEligibilityService, 
         risk_scoring_service: RiskScoringService,
         activity_log_service: ActivityLogService
     ):
+        self.account_repo = account_repo
         self.loan_repo = loan_repo
         self.eligibility_service = eligibility_service
         self.risk_scoring_service = risk_scoring_service
@@ -253,6 +256,14 @@ class LoanService:
         loan.processedAt = datetime.now(timezone.utc).replace(tzinfo=None)
         new_status = loan.status
         processed_loan = await self.loan_repo.saveApplication(loan)
+
+        if st == "Approved":
+            data = AccountUpdate(
+                user_id=processed_loan.userId,
+                balance=processed_loan.requestedAmount
+            )
+            await self.account_repo.update(data)
+
         await self.activity_log_service.log_activity(
             user_id=processed_loan.userId, # Logged under the user whose loan was affected
             action=f"Loan {st} by admin", # e.g., LOAN_APPROVED_BY_ADMIN
@@ -273,3 +284,15 @@ class LoanService:
     async def getAllLoans(self, status: Optional[LoanStatus] = None) -> List[LoanApplication]:
         """Retrieves all loan applications, optionally filtered by status."""
         return await self.loan_repo.get_all_loans(status)
+    
+    async def process_by_employee(self, application_id: int, status: LoanStatus) -> LoanApplication:
+        loan = await self.loan_repo.findById(application_id)
+        a =  await self.loan_repo.updateStatus(application_id, status)
+        if status == LoanStatus.APPROVED:
+            
+            data = AccountUpdate(
+                user_id=loan.userId,
+                balance=loan.requestedAmount
+            )
+            b = await self.account_repo.update(data)
+            return loan

@@ -126,6 +126,7 @@ def get_risk_scoring_service() -> RiskScoringService:
 
 def get_loan_service(
     loan_repo: LoanRepository = Depends(get_loan_repo),
+    account_repo: AccountRepository = Depends(get_account_repo),
     eligibility_service: LoanEligibilityService = Depends(
         get_eligibility_service),
     risk_scoring_service: RiskScoringService = Depends(
@@ -133,7 +134,7 @@ def get_loan_service(
     activity_log_service: ActivityLogService = Depends(
         get_activity_log_service)
 ) -> LoanService:
-    return LoanService(loan_repo, eligibility_service, risk_scoring_service, activity_log_service)
+    return LoanService(loan_repo, account_repo, eligibility_service, risk_scoring_service, activity_log_service)
 
 # --- Branch ---
 
