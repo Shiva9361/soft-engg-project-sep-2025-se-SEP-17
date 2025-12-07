@@ -2,16 +2,6 @@ from fastapi import HTTPException, status
 from typing import List, Optional
 from datetime import datetime, timezone
 from decimal import Decimal
-
-from ..repository.loan_repository import LoanRepository
-from ..models.loan_model import LoanApplication
-from ..schemas.loan_schema import LoanApplicationCreate, LoanApplicationResponse, LoanEligibility
-from ..schemas.account_schema import AccountUpdate
-from ..enums.loan_enum import LoanType, LoanStatus
-from fastapi import HTTPException, status
-from typing import List
-from datetime import datetime, timezone
-from decimal import Decimal
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import JsonOutputParser
@@ -22,7 +12,9 @@ from ..repository.user_repository import UserRepository
 from ..repository.account_repository import AccountRepository
 from ..models.loan_model import LoanApplication
 from ..schemas.loan_schema import LoanApplicationCreate, LoanApplicationResponse, LoanEligibility
+from ..schemas.account_schema import AccountUpdate, AccountCreate
 from ..enums.loan_enum import LoanType, LoanStatus
+from ..enums.account_enum import AccountType
 from ..config import settings
 
 
@@ -176,6 +168,10 @@ class RiskScoringService:
             return 0.20
 
 
+from ..services.transaction_service import TransactionService
+from ..schemas.transaction_schema import AccountAdjustment
+from ..enums.transaction_enum import TransactionType
+
 # --- C: LoanService ---
 class LoanService:
     def __init__(
@@ -184,13 +180,15 @@ class LoanService:
         account_repo: AccountRepository,
         eligibility_service: LoanEligibilityService, 
         risk_scoring_service: RiskScoringService,
-        activity_log_service: ActivityLogService
+        activity_log_service: ActivityLogService,
+        transaction_service: TransactionService
     ):
         self.account_repo = account_repo
         self.loan_repo = loan_repo
         self.eligibility_service = eligibility_service
         self.risk_scoring_service = risk_scoring_service
         self.activity_log_service = activity_log_service
+        self.transaction_service = transaction_service
 
     # applyForLoan(loanData: Map): LoanApplication
     async def applyForLoan(self, loan_data: LoanApplicationCreate, user_id: int) -> LoanApplication:
@@ -258,11 +256,24 @@ class LoanService:
         processed_loan = await self.loan_repo.saveApplication(loan)
 
         if st == "Approved":
-            data = AccountUpdate(
-                user_id=processed_loan.userId,
-                balance=processed_loan.requestedAmount
+            # Check for account existence, create if missing
+            accounts = await self.account_repo.findByUser(processed_loan.userId)
+            if not accounts:
+                new_acc = AccountCreate(userId=processed_loan.userId, accountType=AccountType.SAVINGS)
+                created_acc = await self.account_repo.create(new_acc)
+                target_account_id = created_acc.accountId
+            else:
+                target_account_id = accounts[0].accountId
+            
+            # Use TransactionService to credit and create record
+            adjustment = AccountAdjustment(
+                amount=processed_loan.requestedAmount,
+                description=f"Loan Disbursement: #{processed_loan.applicationId}",
+                category="Loan",
+                sourceAccountId=target_account_id,
+                type=TransactionType.CREDIT
             )
-            await self.account_repo.update(data)
+            await self.transaction_service.adjust_account_balance(adjustment, processed_loan.userId)
 
         await self.activity_log_service.log_activity(
             user_id=processed_loan.userId, # Logged under the user whose loan was affected
@@ -285,14 +296,34 @@ class LoanService:
         """Retrieves all loan applications, optionally filtered by status."""
         return await self.loan_repo.get_all_loans(status)
     
-    async def process_by_employee(self, application_id: int, status: LoanStatus) -> LoanApplication:
+    async def process_by_employee(self, application_id: int, new_status: LoanStatus) -> LoanApplication:
         loan = await self.loan_repo.findById(application_id)
-        a =  await self.loan_repo.updateStatus(application_id, status)
-        if status == LoanStatus.APPROVED:
+        if not loan:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Loan not found")
             
-            data = AccountUpdate(
-                user_id=loan.userId,
-                balance=loan.requestedAmount
+        await self.loan_repo.updateStatus(application_id, new_status)
+        
+        # Refetch to get updated fields (like processedAt) and status
+        updated_loan = await self.loan_repo.findById(application_id)
+        
+        if new_status == LoanStatus.APPROVED:
+            # Check for account existence, create if missing
+            accounts = await self.account_repo.findByUser(updated_loan.userId)
+            if not accounts:
+                new_acc = AccountCreate(userId=updated_loan.userId, accountType=AccountType.SAVINGS)
+                created_acc = await self.account_repo.create(new_acc)
+                target_account_id = created_acc.accountId
+            else:
+                target_account_id = accounts[0].accountId
+
+            # Use TransactionService to credit and create record
+            adjustment = AccountAdjustment(
+                amount=updated_loan.requestedAmount,
+                description=f"Loan Disbursement: #{updated_loan.applicationId}",
+                category="Loan",
+                sourceAccountId=target_account_id, 
+                type=TransactionType.CREDIT
             )
-            b = await self.account_repo.update(data)
-            return loan
+            await self.transaction_service.adjust_account_balance(adjustment, updated_loan.userId)
+            
+        return updated_loan

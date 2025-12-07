@@ -78,11 +78,17 @@ async def process_loan_application(
     return await loan_service.processLoanApplication(application_id)
 
 
-@router.patch("/{application_id}/process_by_employee", response_model=loan_schema.LoanApplicationResponse)
-async def process_loan_application_by_employee(
+@router.patch("/{application_id}/status", response_model=loan_schema.LoanApplicationResponse)
+async def update_loan_status(
     application_id: int,
-    status: loan_schema.LoanStatus,
+    status_update: loan_schema.LoanApplicationUpdate,
     loan_service: LoanService = Depends(get_loan_service),
     current_user: User = Depends(get_current_user)
 ):
-    return await loan_service.process_by_employee(application_id, status)
+    """Updates the status of a loan application (Manual Review)."""
+    # NOTE: Add role check here if needed (e.g. Employee/Admin only)
+    if not status_update.status:
+         # If for some reason status is not passed
+         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Status is required")
+         
+    return await loan_service.process_by_employee(application_id, status_update.status)
