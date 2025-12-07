@@ -1,5 +1,6 @@
 from typing import Optional, List
 from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import HTTPException, status
 from sqlalchemy.future import select
 from ..models import account_model
 from ..schemas import account_schema
@@ -47,3 +48,15 @@ class AccountRepository:
             balance=0.00 # Always start at zero
         )
         return await self.save(db_account)
+    
+    async def update(self, data: account_schema.AccountUpdate):
+        result = await self.db.execute(
+            select(account_model.Account).filter(account_model.Account.userId == data.user_id)
+        )
+        acc = result.scalar_one_or_none()
+        if acc:
+            print("-----------------------yes here")
+            acc.balance += data.balance
+            await self.db.commit()
+        else:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Account not found")

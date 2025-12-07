@@ -76,3 +76,13 @@ async def process_loan_application(
     """(C: LoanService.processLoanApplication) Calculates risk score and updates status (Admin/Employee only)."""
     # NOTE: Authorization check (e.g., if current_user.role != ADMIN) is required here!
     return await loan_service.processLoanApplication(application_id)
+
+
+@router.patch("/{application_id}/process_by_employee", response_model=loan_schema.LoanApplicationResponse)
+async def process_loan_application_by_employee(
+    application_id: int,
+    status: loan_schema.LoanStatus,
+    loan_service: LoanService = Depends(get_loan_service),
+    current_user: User = Depends(get_current_user)
+):
+    return await loan_service.process_by_employee(application_id, status)
