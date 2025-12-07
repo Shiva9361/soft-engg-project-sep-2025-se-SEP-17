@@ -146,9 +146,6 @@
 
                   <!-- Quick Actions -->
                   <div class="quick-actions mt-4">
-                    <button class="btn btn-outline-primary w-100" :disabled="!branchDetails">
-                      <i class="bi bi-calendar-check me-2"></i> Book Appointment
-                    </button>
                     <button class="btn btn-outline-success w-100 mt-2"
                         :disabled="!branchDetails?.contactNumber">
                       <i class="bi bi-telephone me-2"></i>
