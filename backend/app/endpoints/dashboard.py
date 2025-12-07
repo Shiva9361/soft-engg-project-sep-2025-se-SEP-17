@@ -41,7 +41,7 @@ async def get_employee_tasks(
 
 
 
-@router.post("/", response_model=LeaveRequestResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/leave/", response_model=LeaveRequestResponse, status_code=status.HTTP_201_CREATED)
 async def submit_leave_request(
     leave_data: LeaveRequestCreate,
     leave_repo: LeaveRepository = Depends(get_leave_repo),
