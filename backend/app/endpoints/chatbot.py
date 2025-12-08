@@ -8,6 +8,9 @@ from ..schemas.chatbot_schema import ChatSession, ChatMessage, ChatHistoryRespon
 from ..enums.chatbot_enum import MessageSender
 from .users import get_current_user
 from ..models.user_model import User
+from ..database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+from ..repository.account_repository import AccountRepository
 
 
 router = APIRouter(
@@ -27,9 +30,10 @@ class SendMessageRequest(BaseModel):
 session_repository_instance = ChatSessionRepository()
 message_repository_instance = ChatMessageRepository()
 
-def get_chatbot_service() -> ChatbotService:
+def get_chatbot_service(db: AsyncSession = Depends(get_db)) -> ChatbotService:
     # Use the global instances for the repositories
-    return ChatbotService(session_repository_instance, message_repository_instance)
+    account_repo = AccountRepository(db)
+    return ChatbotService(session_repository_instance, message_repository_instance, account_repo)
 
 
 @router.post("/session", response_model=ChatSession, status_code=status.HTTP_201_CREATED)

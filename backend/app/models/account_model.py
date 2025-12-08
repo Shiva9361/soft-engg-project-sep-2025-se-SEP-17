@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, Enum as SQLEnum, ForeignKey, Numeric, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
-from ..database import Base
+from app.database import Base
 from ..enums.account_enum import AccountType, AccountStatus
 from .user_model import User # Import the User model
 

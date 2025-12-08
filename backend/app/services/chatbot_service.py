@@ -11,6 +11,7 @@ from langchain_core.output_parsers import JsonOutputParser
 from pydantic import BaseModel, Field
 
 from ..repository.chatbot_repository import ChatSessionRepository, ChatMessageRepository
+from ..repository.account_repository import AccountRepository
 from ..schemas.chatbot_schema import ChatSession, ChatMessage, ChatHistoryResponse
 from ..enums.chatbot_enum import MessageSender
 from ..config import settings
@@ -30,9 +31,11 @@ class ChatbotService:
         self,
         sessionRepository: ChatSessionRepository,
         messageRepository: ChatMessageRepository,
+        accountRepository: AccountRepository,
     ) -> None:
         self.sessionRepository = sessionRepository
         self.messageRepository = messageRepository
+        self.accountRepository = accountRepository
         # self.aiService = Groq(api_key=settings.GROQ_API_KEY)
         self.langchain_chat = ChatGroq(
             temperature=0, groq_api_key=settings.GROQ_API_KEY, model_name="llama-3.1-8b-instant")
@@ -74,6 +77,19 @@ class ChatbotService:
         await self.messageRepository.save(chat_message)
 
         if sender == MessageSender.USER:
+            # Fetch user context (accounts and balances)
+            session = await self.sessionRepository.findById(sessionId)
+            if not session:
+                 raise ValueError("Session not found")
+            
+            accounts = await self.accountRepository.findByUser(session.userId)
+            account_context = "User Accounts:\n"
+            if accounts:
+                for acc in accounts:
+                    account_context += f"- {acc.accountType} Account ({acc.accountNumber}): ₹{acc.balance}\n"
+            else:
+                account_context += "No accounts found.\n"
+
             history = await self.getChatHistory(sessionId)
             history_formatted = "\n".join(
                 [f"{msg.sender}: {msg.content}" for msg in history.messages])
@@ -81,15 +97,16 @@ class ChatbotService:
             parser = JsonOutputParser(pydantic_object=ChatbotResponsePydantic)
 
             prompt = ChatPromptTemplate.from_messages([
-                ("system", "You are a helpful financial assistant. Provide a response in JSON format."),
+                ("system", "You are a helpful financial assistant. Provide a response in JSON format. Use the provided user account information to answer questions about balances and accounts. If you do not have some infomration just say that you do not have it and do not hallucinate."),
                 ("user",
-                 "Chat History:\n{history}\n\nUser Message: {message}\n\n{format_instructions}"),
+                 "User Context:\n{account_context}\n\nChat History:\n{history}\n\nUser Message: {message}\n\n{format_instructions}"),
             ])
 
             chain = prompt | self.langchain_chat | parser
 
             try:
                 response_data = await chain.ainvoke({
+                    "account_context": account_context,
                     "history": history_formatted,
                     "message": message,
                     "format_instructions": parser.get_format_instructions(),
