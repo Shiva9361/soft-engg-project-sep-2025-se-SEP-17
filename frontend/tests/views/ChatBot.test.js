@@ -1,52 +1,60 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
-import ChatBot from '@/views/ChatBot.vue'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import ChatBot from '@/views/customer/Chatbot.vue'
+
+const okResponse = data => ({ ok: true, json: async () => data })
 
 describe('ChatBot.vue', () => {
   let wrapper
 
   beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async (url, opts) => {
+      if (url.includes('/session') && (!opts || opts.method === 'POST')) {
+        return okResponse({ sessionId: 'session-1' })
+      }
+      if (url.includes('/history')) {
+        return okResponse({ messages: [] })
+      }
+      if (url.includes('/message')) {
+        return okResponse([{ sender: 'BOT', content: 'Hello', timestamp: new Date().toISOString() }])
+      }
+      return okResponse({})
+    }))
+
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn().mockReturnValue(null),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
+    })
+
     wrapper = mount(ChatBot, {
       global: {
         stubs: {
-          Headerbar: true,
-          Sidebar: true
+          HeaderComponent: true,
+          SidebarComponent: true,
         }
       }
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('renders the component', () => {
     expect(wrapper.exists()).toBe(true)
   })
 
-  it('displays chatbot section', () => {
-    expect(wrapper.find('.hero').exists()).toBe(true)
+  it('shows chatbot header and input', async () => {
+    await flushPromises()
+    expect(wrapper.find('.page-header').text()).toContain('SmartBank Assistant')
+    expect(wrapper.find('.chat-messages').exists()).toBe(true)
+    expect(wrapper.find('.chat-input').exists()).toBe(true)
+    expect(wrapper.find('input').exists()).toBe(true)
   })
 
-  it('has chat interface', () => {
-    const chatContainer = wrapper.find('.chat-card, .chat-body')
-    expect(chatContainer.exists()).toBe(true)
-  })
-
-  it('has message input field', () => {
-    expect(wrapper.find('input, textarea').exists()).toBe(true)
-  })
-
-  it('has send button', () => {
-    const buttons = wrapper.findAll('button')
-    expect(buttons.length).toBeGreaterThan(0)
-  })
-
-  it('renders Headerbar component', () => {
-    expect(wrapper.findComponent({ name: 'Headerbar' }).exists()).toBe(true)
-  })
-
-  it('renders Sidebar component', () => {
-    expect(wrapper.findComponent({ name: 'Sidebar' }).exists()).toBe(true)
-  })
-
-  it('has main content area', () => {
-    expect(wrapper.find('.main').exists()).toBe(true)
+  it('stubs header and sidebar components', () => {
+    expect(wrapper.findComponent({ name: 'HeaderComponent' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'SidebarComponent' }).exists()).toBe(true)
   })
 })

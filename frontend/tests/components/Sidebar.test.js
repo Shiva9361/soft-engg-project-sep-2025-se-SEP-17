@@ -1,50 +1,45 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import Sidebar from '@/components/Sidebar.vue'
+import SidebarComponent from '@/components/SidebarComponent.vue'
 
-describe('Sidebar.vue', () => {
-  it('renders the component', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        stubs: {
-          'router-link': true
-        }
-      }
+describe('SidebarComponent.vue', () => {
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn().mockImplementation(key => (key === 'user_name' ? 'Test User' : null)),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  const factory = () =>
+    mount(SidebarComponent, {
+      props: {
+        currentPage: 'Dashboard',
+        userType: 'customer'
+      },
+      global: {
+        stubs: { 'router-link': true },
+      },
+    })
+
+  it('renders the component', () => {
+    const wrapper = factory()
     expect(wrapper.exists()).toBe(true)
   })
 
-  it('displays the sidebar container', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        stubs: {
-          'router-link': true
-        }
-      }
-    })
-    expect(wrapper.find('.sidebar-menu').exists()).toBe(true)
+  it('shows user info', () => {
+    const wrapper = factory()
+    expect(wrapper.text()).toContain('Test User')
+    expect(wrapper.text().toLowerCase()).toContain('customer')
   })
 
-  it('has navigation menu', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        stubs: {
-          'router-link': true
-        }
-      }
-    })
-    expect(wrapper.find('nav').exists()).toBe(true)
-  })
-
-  it('contains router links', () => {
-    const wrapper = mount(Sidebar, {
-      global: {
-        stubs: {
-          'router-link': true
-        }
-      }
-    })
-    const routerLinks = wrapper.findAllComponents({ name: 'router-link' })
-    expect(routerLinks.length).toBeGreaterThan(0)
+  it('renders navigation items', () => {
+    const wrapper = factory()
+    const links = wrapper.findAll('router-link-stub')
+    expect(links.length).toBeGreaterThan(0)
   })
 })

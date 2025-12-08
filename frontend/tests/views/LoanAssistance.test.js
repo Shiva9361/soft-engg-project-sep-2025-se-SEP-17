@@ -1,47 +1,60 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { mount } from '@vue/test-utils'
-import LoanAssistance from '@/views/LoanAssistance.vue'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import LoanAssistance from '@/views/customer/LoanApplication.vue'
+
+const okResponse = data => ({ ok: true, json: async () => data })
 
 describe('LoanAssistance.vue', () => {
   let wrapper
 
   beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url.includes('loans/eligibility')) {
+        return okResponse({ isEligible: true, maxLoanAmount: 500000, recommendedTenure: 60, interestRate: 8.5, conditions: [] })
+      }
+      if (url.includes('loans/me')) {
+        return okResponse([])
+      }
+      return okResponse({})
+    }))
+
+    vi.stubGlobal('localStorage', {
+      getItem: vi.fn().mockReturnValue(null),
+      setItem: vi.fn(),
+      removeItem: vi.fn()
+    })
+
     wrapper = mount(LoanAssistance, {
       global: {
         stubs: {
-          Headerbar: true,
-          Sidebar: true
+          HeaderComponent: true,
+          SidebarComponent: true,
         }
       }
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
   })
 
   it('renders the component', () => {
     expect(wrapper.exists()).toBe(true)
   })
 
-  it('displays loan assistance section', () => {
-    expect(wrapper.find('.hero').exists()).toBe(true)
-  })
-
-  it('has loan application form', () => {
+  it('shows loan application header and form', async () => {
+    await flushPromises()
+    expect(wrapper.find('.page-header').text()).toContain('Loan Application')
     expect(wrapper.find('select').exists()).toBe(true)
+    expect(wrapper.find('input').exists()).toBe(true)
   })
 
-  it('renders Headerbar component', () => {
-    expect(wrapper.findComponent({ name: 'Headerbar' }).exists()).toBe(true)
+  it('stubs header and sidebar components', () => {
+    expect(wrapper.findComponent({ name: 'HeaderComponent' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'SidebarComponent' }).exists()).toBe(true)
   })
 
-  it('renders Sidebar component', () => {
-    expect(wrapper.findComponent({ name: 'Sidebar' }).exists()).toBe(true)
-  })
-
-  it('has main content area', () => {
-    expect(wrapper.find('.main').exists()).toBe(true)
-  })
-
-  it('displays loan types or amount fields', () => {
-    const inputs = wrapper.findAll('input')
-    expect(inputs.length).toBeGreaterThan(0)
+  it('renders main content', () => {
+    expect(wrapper.find('main').exists()).toBe(true)
   })
 })

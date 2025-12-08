@@ -93,11 +93,11 @@ jobs:
       
       - name: Run frontend tests
         working-directory: ./frontend
-        run: npm run test:unit -- --run
+        run: npm run test:unit
       
       - name: Generate frontend coverage
         working-directory: ./frontend
-        run: npm run test:coverage -- --run
+        run: npm run test:coverage
       
       - name: Upload frontend coverage to Codecov
         uses: codecov/codecov-action@v3
@@ -122,6 +122,18 @@ jobs:
           echo "|------------|--------|" >> $GITHUB_STEP_SUMMARY
           echo "| Backend Tests | ${{ needs.backend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
           echo "| Frontend Tests | ${{ needs.frontend-tests.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+          echo "### Documented Skipped Tests" >> $GITHUB_STEP_SUMMARY
+          echo "| Area | Test | Reason |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | backend/tests/services/test_cashflow_service.py | ChatGroq-dependent cashflow forecasting requires external Groq client |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | backend/tests/services/test_chatbot_service.py | ChatGroq-dependent chatbot flows require external Groq client |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | backend/tests/services/test_cheque_service.py | Groq Vision-dependent cheque validation requires external Groq client |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | backend/tests/services/test_financial_service.py | ChatGroq-dependent financial advisory flows require external Groq client |" >> $GITHUB_STEP_SUMMARY
+          echo "| Backend | backend/tests/services/test_loan_service.py | ChatGroq-dependent loan eligibility/risk scoring requires external Groq client |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | BranchMap.test.js | Skipped in Vitest (Leaflet assets require browser-specific handling) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend | TransferMoney.test.js | Marked skipped placeholder pending implementation |" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           
           if [ "${{ needs.backend-tests.result }}" != "success" ] || [ "${{ needs.frontend-tests.result }}" != "success" ]; then
