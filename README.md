@@ -51,6 +51,96 @@ Once compiled successfully, open your browser and visit:
 
 ---
 
+### 🐍 Backend Setup
+
+#### 1. Navigate to the Backend Directory
+```bash
+cd backend
+```
+
+#### 2. Create and Activate a Virtual Environment
+It is recommended to use a virtual environment to manage dependencies.
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate
+```
+
+**macOS/Linux:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+#### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+#### 4. Database Setup (PostgreSQL)
+
+Ensure you have PostgreSQL installed and running. Create a database named `banking_db` (or as preferred) and note down your credentials.
+
+#### 5. Configure Environment Variables
+Create a `.env` file in the `backend/app/` directory (i.e., `backend/app/.env`).
+Copy the following template and adjust if necessary:
+
+```ini
+# Database Configuration
+POSTGRES_USER=shiva
+POSTGRES_PASSWORD=password
+POSTGRES_HOST=localhost
+POSTGRES_PORT=5432
+POSTGRES_DB=banking_db
+
+# API Keys (Replace with your actual keys)
+GROQ_API_KEY=your_groq_api_key
+GEOAPIFY_API_KEY=your_geoapify_api_key
+ALPHA_VANTAGE_API_KEY=your_alpha_vantage_api_key
+```
+
+#### 6. Initialize and Seed the Database
+Run the seed scripts to set up the database schema and populate it with test data.
+**Note:** `seed_user.py` drops and recreates all tables, so run it first to reset the database.
+
+```bash
+# 1. Reset DB and create users (Admin, Employees, Customers)
+python seed_user.py
+
+# 2. Add Branches
+python seed_branch.py
+
+# 3. Add other test data (optional but recommended)
+python seed_loan.py
+python seed_account_transaction.py
+python seed_cashflow.py
+```
+
+#### 7. Run the Server
+Start the FastAPI backend server:
+```bash
+python -m uvicorn app.main:app --reload
+```
+The API will be available at `http://localhost:8000`.
+API Documentation (Swagger UI): `http://localhost:8000/docs`
+
+#### 8. Database Migrations (Alembic)
+The `seed_user.py` script automatically resets the database schema for development.
+If you need to manage schema changes or sync with the migration history, use Alembic.
+
+**To sync Alembic after seeding:**
+```bash
+alembic stamp head
+```
+
+**To apply new migrations:**
+```bash
+alembic upgrade head
+```
+
+---
+
 ## 🧪 Test Summary & How To Run Tests
 
 This project includes comprehensive test suites for the backend (PyTest) and the frontend (Vitest). CI is configured to run all tests on every branch push and pull request.
